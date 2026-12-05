@@ -3,7 +3,6 @@
 import * as React from "react";
 import Link from "next/link";
 import {
-  GraduationCap,
   ShieldCheck,
   Lock,
   CheckCircle2,
@@ -11,6 +10,12 @@ import {
   ArrowRight,
   Building2,
   FileSpreadsheet,
+  LayoutDashboard,
+  ClipboardCheck,
+  GraduationCap,
+  Settings2,
+  Stethoscope,
+  Globe2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -19,115 +24,158 @@ export default function LoginPage() {
   const [oauthNotice, setOauthNotice] = React.useState(false);
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 lg:flex-row">
-      {/* Cột trái: Nhận diện Trường Đại học Y Dược Cần Thơ */}
-      <div className="relative flex flex-col justify-between bg-ctump-900 px-8 py-10 text-white lg:w-[46%] lg:px-14 lg:py-14">
-        <div>
-          <div className="flex items-center gap-3.5">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/25">
-              <GraduationCap className="h-7 w-7 text-white" />
+    <div className="flex min-h-screen flex-col bg-[#f4f7fb] lg:flex-row">
+      {/* Cột trái: Nhận diện Trường Đại học Y Dược Cần Thơ kèm Logo chính thức */}
+      <div className="relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-ctump-950 via-ctump-900 to-ctump-800 px-8 py-10 text-white lg:w-[48%] lg:px-14 lg:py-14">
+        {/* Trang trí nền nhẹ thanh lịch */}
+        <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-sky-400/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-28 -left-20 h-80 w-80 rounded-full bg-blue-500/10 blur-3xl" />
+
+        <div className="relative z-10">
+          <div className="flex items-center gap-4">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white p-1 shadow-lg ring-4 ring-white/20">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/ctump-logo.png"
+                alt="Logo Trường Đại học Y Dược Cần Thơ"
+                className="h-full w-full rounded-full object-contain"
+              />
             </div>
             <div>
-              <p className="text-xs font-semibold tracking-widest text-sky-200 uppercase">
+              <p className="text-xs font-bold tracking-[0.18em] text-sky-200 uppercase">
                 Bộ Y tế
               </p>
-              <p className="text-base font-bold tracking-tight text-white">
+              <p className="mt-0.5 text-lg font-bold tracking-tight text-white">
                 TRƯỜNG ĐẠI HỌC Y DƯỢC CẦN THƠ
+              </p>
+              <p className="text-xs text-sky-200/80">
+                Can Tho University of Medicine and Pharmacy
               </p>
             </div>
           </div>
 
-          <div className="mt-12 space-y-4">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-sky-100 ring-1 ring-white/15">
-              <ShieldCheck className="h-3.5 w-3.5" />
+          <div className="mt-10 space-y-4">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1 text-xs font-semibold text-sky-100 ring-1 ring-white/20">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-300" />
               Cổng Nghiệp vụ Nội bộ • @ctump.edu.vn
             </span>
             <h1 className="text-2xl leading-snug font-bold tracking-tight sm:text-3xl">
-              Hệ thống Quản lý Hồ sơ Thanh toán Tiền chấm Kiểm tra Thường xuyên
+              Hệ thống Quản lý Hồ sơ Thanh toán Chấm KTTX và TH
             </h1>
-            <p className="max-w-lg text-sm leading-relaxed text-sky-100/85">
+            <p className="max-w-xl text-sm leading-relaxed text-sky-100/85">
               Chuẩn hóa quy trình kê khai, kiểm tra, xác nhận hai cấp (Trưởng Bộ
-              môn & Phòng Đào tạo) và tự động kết xuất bộ 3 biểu mẫu thanh toán
-              theo quy định của Trường Đại học Y Dược Cần Thơ.
+              môn &amp; Phòng Đào tạo Đại học) và tự động kết xuất bộ biểu mẫu
+              thanh toán chấm Kiểm tra thường xuyên (KTTX) và chấm thi Thực hành
+              (TH điều kiện/TTCĐ, TH cột điểm riêng, OSCE).
             </p>
           </div>
 
-          <div className="mt-10 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          {/* 4 thẻ định mức nổi bật */}
+          <div className="mt-8 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {[
+              { label: "Chấm KTTX", price: "5.000đ" },
+              { label: "TH điều kiện / TTCĐ", price: "20.000đ" },
+              { label: "TH cột điểm riêng", price: "25.000đ" },
+              { label: "Thực hành OSCE", price: "43.000đ" },
+            ].map((item) => (
+              <div
+                key={item.label}
+                className="rounded-xl border border-white/15 bg-white/8 px-3 py-2.5 backdrop-blur-xs"
+              >
+                <p className="text-[11px] text-sky-200">{item.label}</p>
+                <p className="mt-0.5 text-sm font-bold text-white">{item.price}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {[
               {
                 icon: Lock,
                 title: "Xác thực Google @ctump.edu.vn",
-                desc: "Kiểm tra ID Token, hosted domain và danh sách giảng viên được kích hoạt.",
+                desc: "Kiểm tra ID Token, hosted domain và danh mục giảng viên kích hoạt.",
               },
               {
                 icon: Building2,
                 title: "Phê duyệt 2 cấp minh bạch",
-                desc: "Không bỏ qua bước Trưởng Bộ môn và Phòng Đào tạo; lưu đầy đủ lịch sử.",
+                desc: "Trưởng Bộ môn → Phòng Đào tạo Đại học; lưu đầy đủ lịch sử duyệt.",
+              },
+              {
+                icon: Globe2,
+                title: "Hỗ trợ Lớp Ấn Độ (Hệ số ×2)",
+                desc: "Tự động nhân hệ số 2 định mức & cho phép nhập định mức thay đổi.",
               },
               {
                 icon: FileSpreadsheet,
-                title: "Lưu trữ tập trung Google Drive",
-                desc: "Đồng bộ dữ liệu lâu dài trên Google Sheets & Google Drive an toàn.",
-              },
-              {
-                icon: CheckCircle2,
-                title: "Kết xuất chuẩn 3 biểu mẫu",
-                desc: "Mẫu 01-HD, Mẫu C02-HD và Bảng chiết tính KTTX (Word & PDF).",
+                title: "Chuẩn bộ biểu mẫu CTUMP",
+                desc: "Giấy đề nghị chi tiền, Bảng kê, Mẫu C18-HD & 4 Bảng chiết tính.",
               },
             ].map((feat) => {
               const Icon = feat.icon;
               return (
                 <div
                   key={feat.title}
-                  className="rounded-xl border border-white/10 bg-white/5 p-3.5"
+                  className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/5 p-3.5"
                 >
-                  <Icon className="h-4 w-4 text-sky-300" />
-                  <p className="mt-2 text-xs font-semibold text-white">
-                    {feat.title}
-                  </p>
-                  <p className="mt-1 text-xs leading-relaxed text-sky-100/75">
-                    {feat.desc}
-                  </p>
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-400/15 text-sky-200">
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-white">
+                      {feat.title}
+                    </p>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-sky-100/75">
+                      {feat.desc}
+                    </p>
+                  </div>
                 </div>
               );
             })}
           </div>
         </div>
 
-        <p className="mt-10 text-xs text-sky-200/70">
-          © 2026 Trường Đại học Y Dược Cần Thơ – CTUMP KTTX Payment Management
-          System
+        <p className="relative z-10 mt-10 flex items-center gap-2 text-xs text-sky-200/75">
+          <Stethoscope className="h-3.5 w-3.5" />
+          © 2026 Trường Đại học Y Dược Cần Thơ – Hệ thống Thanh toán Chấm KTTX và TH
         </p>
       </div>
 
       {/* Cột phải: Đăng nhập & Truy cập xem giao diện mẫu */}
       <div className="flex flex-1 flex-col items-center justify-center px-6 py-10 sm:px-10">
         <div className="w-full max-w-md space-y-6">
-          <div className="text-center lg:text-left">
-            <h2 className="text-2xl font-bold text-slate-900">
+          <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
+            <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-white p-1 shadow-md ring-2 ring-ctump-100 lg:hidden">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/ctump-logo.png"
+                alt="Logo CTUMP"
+                className="h-full w-full rounded-full object-contain"
+              />
+            </div>
+            <h2 className="text-2xl font-bold tracking-tight text-slate-900">
               Đăng nhập hệ thống
             </h2>
             <p className="mt-1.5 text-sm text-slate-600">
-              Sử dụng tài khoản email công vụ do Trường Đại học Y Dược Cần Thơ
-              cấp để truy cập.
+              Sử dụng tài khoản Google công vụ <strong>@ctump.edu.vn</strong> do
+              Trường Đại học Y Dược Cần Thơ cấp.
             </p>
           </div>
 
-          <Card>
+          <Card className="shadow-md">
             <CardContent className="space-y-5 p-6">
-              <div className="rounded-lg border border-ctump-100 bg-ctump-50 p-3.5 text-xs text-ctump-900">
-                <p className="font-semibold">Quy định tài khoản hợp lệ:</p>
-                <ul className="mt-1.5 list-disc space-y-1 pl-4 text-ctump-800">
+              <div className="rounded-xl border border-ctump-100 bg-ctump-50/80 p-3.5 text-xs text-ctump-900">
+                <p className="flex items-center gap-1.5 font-semibold">
+                  <CheckCircle2 className="h-4 w-4 text-ctump-700" />
+                  Quy định xác thực tài khoản:
+                </p>
+                <ul className="mt-1.5 list-disc space-y-1 pl-5 text-ctump-800">
                   <li>
-                    Bắt buộc sử dụng email tên miền{" "}
+                    Chỉ chấp nhận email thuộc tên miền{" "}
                     <strong className="font-mono">@ctump.edu.vn</strong>.
                   </li>
                   <li>
-                    Tài khoản đã được Quản trị viên kích hoạt trong danh mục
-                    giảng viên.
-                  </li>
-                  <li>
-                    Không sử dụng mật khẩu riêng hay email tự nhập để xác thực.
+                    Tài khoản đã được Quản trị viên kích hoạt trong cơ sở dữ
+                    liệu giảng viên.
                   </li>
                 </ul>
               </div>
@@ -137,7 +185,7 @@ export default function LoginPage() {
                 size="lg"
                 variant="outline"
                 onClick={() => setOauthNotice(true)}
-                className="w-full justify-center gap-3 border-slate-300 py-5 font-semibold text-slate-800 shadow-2xs hover:bg-slate-50"
+                className="w-full justify-center gap-3 border-slate-300 bg-white py-5 font-semibold text-slate-800 shadow-xs hover:border-ctump-400 hover:bg-ctump-50/40"
               >
                 <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
                   <path
@@ -161,19 +209,16 @@ export default function LoginPage() {
               </Button>
 
               {oauthNotice ? (
-                <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
                   <div>
                     <p className="font-semibold">
-                      Google OAuth 2.0 chưa được kích hoạt ở Giai đoạn 1
+                      Google OAuth 2.0 sẽ được kích hoạt ở Giai đoạn 2
                     </p>
-                    <p className="mt-1">
-                      Chức năng xác thực ID Token và kiểm tra tên miền{" "}
-                      <code>@ctump.edu.vn</code> sẽ được kết nối chính thức ở{" "}
-                      <strong>Giai đoạn 2</strong> sau khi Quản trị viên cung
-                      cấp <code>GOOGLE_CLIENT_ID</code> &{" "}
-                      <code>GOOGLE_CLIENT_SECRET</code>. Hiện tại bạn có thể
-                      chọn cổng bên dưới để trải nghiệm giao diện mẫu.
+                    <p className="mt-1 leading-relaxed">
+                      Hệ thống đang ở <strong>Giai đoạn 1 (Giao diện mẫu)</strong>.
+                      Bạn có thể chọn trực tiếp một trong 4 vai trò bên dưới để
+                      trải nghiệm đầy đủ giao diện Thanh toán Chấm KTTX và TH.
                     </p>
                   </div>
                 </div>
@@ -183,36 +228,48 @@ export default function LoginPage() {
                 <div className="absolute inset-0 flex items-center">
                   <span className="w-full border-t border-slate-200" />
                 </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-white px-2.5 text-slate-400">
-                    Xem trước giao diện Giai đoạn 1
+                <div className="relative flex justify-center text-[11px] font-semibold uppercase">
+                  <span className="bg-white px-3 text-slate-400">
+                    Truy cập xem trước theo vai trò
                   </span>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <Link href="/dashboard">
                   <Button variant="primary" className="w-full justify-between">
-                    <span>Cổng Giảng viên</span>
+                    <span className="flex items-center gap-2">
+                      <LayoutDashboard className="h-4 w-4" />
+                      Giảng viên
+                    </span>
                     <ArrowRight className="h-4 w-4" />
                   </Button>
                 </Link>
                 <Link href="/approvals/head">
                   <Button variant="secondary" className="w-full justify-between">
-                    <span>Trưởng Bộ môn</span>
+                    <span className="flex items-center gap-2">
+                      <ClipboardCheck className="h-4 w-4" />
+                      Trưởng Bộ môn
+                    </span>
                     <ArrowRight className="h-4 w-4" />
                   </Button>
                 </Link>
                 <Link href="/approvals/training">
                   <Button variant="outline" className="w-full justify-between">
-                    <span>Phòng Đào tạo</span>
-                    <ArrowRight className="h-4 w-4" />
+                    <span className="flex items-center gap-2">
+                      <GraduationCap className="h-4 w-4 text-ctump-700" />
+                      Phòng Đào tạo
+                    </span>
+                    <ArrowRight className="h-4 w-4 text-slate-400" />
                   </Button>
                 </Link>
                 <Link href="/admin">
                   <Button variant="outline" className="w-full justify-between">
-                    <span>Quản trị viên</span>
-                    <ArrowRight className="h-4 w-4" />
+                    <span className="flex items-center gap-2">
+                      <Settings2 className="h-4 w-4 text-ctump-700" />
+                      Quản trị viên
+                    </span>
+                    <ArrowRight className="h-4 w-4 text-slate-400" />
                   </Button>
                 </Link>
               </div>
@@ -220,8 +277,7 @@ export default function LoginPage() {
           </Card>
 
           <p className="text-center text-xs text-slate-500">
-            Hỗ trợ kỹ thuật: Phòng Đào tạo & Tổ CNTT – Trường Đại học Y Dược Cần
-            Thơ
+            Hỗ trợ kỹ thuật: Phòng Đào tạo Đại học &amp; Tổ CNTT – Trường Đại học Y Dược Cần Thơ
           </p>
         </div>
       </div>
