@@ -48,7 +48,7 @@ export function ApprovalActionModal({
     action === "APPROVE"
       ? role === "HEAD_DEPARTMENT"
         ? `Xác nhận duyệt hồ sơ ${request.request_code}`
-        : `Phòng Đào tạo xác nhận hoàn tất ${request.request_code}`
+        : `Phòng Đào tạo ĐH xác nhận hoàn tất ${request.request_code}`
       : action === "RETURN"
       ? `Trả hồ sơ ${request.request_code} để điều chỉnh`
       : `Từ chối hồ sơ ${request.request_code}`;
@@ -106,10 +106,20 @@ export function ApprovalActionModal({
       }
     >
       <div className="space-y-4 text-sm">
-        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 space-y-1">
-          <p><strong>Môn học:</strong> {request.subject_name_snapshot} ({request.exam_attempt})</p>
-          <p><strong>Tổng số bài:</strong> {request.total_papers} bài ({request.details.length} lớp)</p>
-          <p><strong>Tổng tiền:</strong> <span className="font-semibold text-ctump-800">{formatVnd(request.total_amount)}</span></p>
+        <div className="space-y-1 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+          <p>
+            <strong>Loại hình:</strong> {request.work_type}
+          </p>
+          <p>
+            <strong>Học phần:</strong> {request.subject_code_snapshot} – {request.subject_name_snapshot}
+          </p>
+          <p>
+            <strong>Tổng SL SV:</strong> {request.total_papers} SV ({request.details.length} lớp)
+          </p>
+          <p>
+            <strong>Tổng tiền:</strong>{" "}
+            <span className="font-bold text-ctump-800">{formatVnd(request.total_amount)}</span>
+          </p>
         </div>
 
         {action === "RETURN" && role === "TRAINING_DEPARTMENT" ? (
@@ -118,7 +128,7 @@ export function ApprovalActionModal({
               Đối tượng nhận hồ sơ điều chỉnh <span className="text-rose-600">*</span>
             </label>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 p-3 hover:bg-slate-50">
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 p-3 hover:bg-slate-50">
                 <input
                   type="radio"
                   name="returnTarget"
@@ -129,7 +139,7 @@ export function ApprovalActionModal({
                   Trả về Giảng viên chỉnh sửa
                 </span>
               </label>
-              <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 p-3 hover:bg-slate-50">
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 p-3 hover:bg-slate-50">
                 <input
                   type="radio"
                   name="returnTarget"
@@ -160,18 +170,17 @@ export function ApprovalActionModal({
             }}
             placeholder={
               isReasonRequired
-                ? "Nhập rõ nội dung sai lệch (số bài, lớp học, định mức, lần thi...) để giảng viên/bộ môn điều chỉnh..."
+                ? "Nhập rõ nội dung sai lệch (số lượng SV, mã học phần, định mức, hệ số Lớp Ấn Độ...) để điều chỉnh..."
                 : "Nhập ghi chú kiểm tra (nếu cần)..."
             }
-            className="w-full rounded-lg border border-slate-300 bg-white p-3 text-sm focus:border-ctump-700 focus:outline-none focus:ring-2 focus:ring-ctump-100"
+            className="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm focus:border-ctump-700 focus:outline-none focus:ring-2 focus:ring-ctump-100"
           />
           {error ? <p className="mt-1 text-xs text-rose-600">{error}</p> : null}
         </div>
 
         {action === "APPROVE" ? (
           <p className="text-xs text-slate-500">
-            Lưu ý: Xác nhận điện tử trên hệ thống được lưu lịch sử phê duyệt (Sheet{" "}
-            <code>APPROVALS</code>) và không thay thế chữ ký tay trên chứng từ giấy khi in thanh toán.
+            Lưu ý: Xác nhận điện tử được lưu lịch sử phê duyệt (Sheet <code>APPROVALS</code>) và không thay thế chữ ký tay trên chứng từ giấy khi in thanh toán.
           </p>
         ) : null}
       </div>
