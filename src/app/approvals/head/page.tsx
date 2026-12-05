@@ -8,6 +8,7 @@ import {
   RotateCcw,
   XCircle,
   ShieldAlert,
+  Globe2,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ import {
 } from "@/components/kttx/approval-action-modal";
 import { PREVIEW_REQUESTS } from "@/lib/preview-data";
 import { formatVnd } from "@/lib/utils";
-import { SEMESTER_LABELS } from "@/lib/workflow";
+import { RATE_CATEGORY_BADGES, SEMESTER_LABELS } from "@/lib/workflow";
 import type { KttxRequest } from "@/types/kttx";
 
 export default function HeadDepartmentApprovalPage() {
@@ -100,7 +101,7 @@ export default function HeadDepartmentApprovalPage() {
     setFeedback(
       `[Xem trước Giai đoạn 1] Đã thực hiện thao tác "${
         action === "APPROVE"
-          ? "Xác nhận chuyển Phòng Đào tạo"
+          ? "Xác nhận chuyển Phòng Đào tạo Đại học"
           : action === "RETURN"
           ? "Trả hồ sơ cho Giảng viên"
           : "Từ chối hồ sơ"
@@ -112,17 +113,15 @@ export default function HeadDepartmentApprovalPage() {
   return (
     <AppShell
       activePortal="HEAD_DEPARTMENT"
-      pageTitle="Duyệt hồ sơ – Trưởng Bộ môn"
-      pageSubtitle="Phạm vi phân quyền: Bộ môn Nội – Khoa Y (không hiển thị hồ sơ của bộ môn khác)"
+      pageTitle="Duyệt hồ sơ KTTX & TH – Trưởng Bộ môn"
+      pageSubtitle="Phạm vi phân quyền: Bộ môn Nội – Khoa Y (không hiển thị hồ sơ bộ môn khác)"
     >
       <div className="space-y-5">
         <div className="flex items-start gap-2.5 rounded-xl border border-ctump-100 bg-ctump-50 p-3.5 text-xs text-ctump-900">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-ctump-700" />
           <p>
-            <strong>Kiểm soát phạm vi RBAC:</strong> Hệ thống chỉ truy xuất các
-            hồ sơ thuộc <strong>Bộ môn Nội</strong>. Khi kết nối Backend ở Giai
-            đoạn 2–5, mọi yêu cầu duyệt hồ sơ ngoài bộ môn sẽ bị từ chối ở cấp
-            API (HTTP 403 Forbidden).
+            <strong>Kiểm soát phạm vi RBAC:</strong> Hệ thống chỉ hiển thị các
+            hồ sơ Thanh toán Chấm KTTX và TH thuộc <strong>Bộ môn Nội</strong>.
           </p>
         </div>
 
@@ -132,7 +131,6 @@ export default function HeadDepartmentApprovalPage() {
           </div>
         ) : null}
 
-        {/* Bộ lọc đa tiêu chí */}
         <Card>
           <CardContent className="grid grid-cols-1 gap-3 p-4 md:grid-cols-4">
             <div className="relative md:col-span-2">
@@ -141,15 +139,15 @@ export default function HeadDepartmentApprovalPage() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Tìm mã hồ sơ, tên giảng viên, môn học..."
-                className="h-10 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm focus:border-ctump-700 focus:outline-none"
+                placeholder="Tìm mã hồ sơ, tên giảng viên, học phần..."
+                className="h-10 w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-sm focus:border-ctump-700 focus:outline-none"
               />
             </div>
 
             <select
               value={academicYear}
               onChange={(e) => setAcademicYear(e.target.value)}
-              className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm"
+              className="h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm"
             >
               <option value="2026-2027">Năm học 2026-2027</option>
               <option value="2025-2026">Năm học 2025-2026</option>
@@ -159,7 +157,7 @@ export default function HeadDepartmentApprovalPage() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm"
+              className="h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm"
             >
               <option value="ALL">Tất cả trạng thái</option>
               <option value="HEAD_DEPARTMENT_REVIEW">Chờ Trưởng Bộ môn duyệt</option>
@@ -170,7 +168,6 @@ export default function HeadDepartmentApprovalPage() {
           </CardContent>
         </Card>
 
-        {/* Bảng duyệt hồ sơ */}
         <Card>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
@@ -179,9 +176,9 @@ export default function HeadDepartmentApprovalPage() {
                   <tr>
                     <th className="px-4 py-3">Mã hồ sơ</th>
                     <th className="px-4 py-3">Giảng viên</th>
-                    <th className="px-4 py-3">Môn học / Lớp</th>
+                    <th className="px-4 py-3">Loại hình / Học phần</th>
                     <th className="px-4 py-3">Năm học / HK</th>
-                    <th className="px-4 py-3 text-right">Số bài</th>
+                    <th className="px-4 py-3 text-right">SL SV</th>
                     <th className="px-4 py-3 text-right">Tổng tiền</th>
                     <th className="px-4 py-3">Trạng thái</th>
                     <th className="px-4 py-3 text-right">Thao tác</th>
@@ -192,19 +189,34 @@ export default function HeadDepartmentApprovalPage() {
                     const canAct =
                       req.status === "HEAD_DEPARTMENT_REVIEW" ||
                       req.status === "SUBMITTED";
+                    const rateBadge = RATE_CATEGORY_BADGES[req.rate_category];
+                    const hasIndian = req.details.some((d) => d.is_indian_class);
+
                     return (
-                      <tr key={req.request_id} className="hover:bg-slate-50/70">
-                        <td className="px-4 py-3.5 font-mono text-xs font-semibold text-ctump-800">
+                      <tr key={req.request_id}>
+                        <td className="px-4 py-3.5 font-mono text-xs font-bold text-ctump-800">
                           {req.request_code}
                         </td>
                         <td className="px-4 py-3.5">
-                          <p className="font-medium text-slate-900">{req.lecturer_name}</p>
+                          <p className="font-semibold text-slate-900">{req.lecturer_name}</p>
                           <p className="text-xs text-slate-500">{req.lecturer_email}</p>
                         </td>
                         <td className="px-4 py-3.5">
-                          <p className="font-medium text-slate-900">{req.subject_name_snapshot}</p>
-                          <p className="text-xs text-slate-500">
-                            {req.details.map((d) => d.class_code).join(", ")}
+                          <div className="flex flex-wrap items-center gap-1">
+                            <span
+                              className={`inline-flex rounded border px-1.5 py-0.5 text-[11px] font-semibold ${rateBadge.className}`}
+                            >
+                              {rateBadge.label}
+                            </span>
+                            {hasIndian ? (
+                              <span className="inline-flex items-center gap-0.5 rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                                <Globe2 className="h-3 w-3" />
+                                ×2
+                              </span>
+                            ) : null}
+                          </div>
+                          <p className="mt-1 font-medium text-slate-900">
+                            {req.subject_code_snapshot} – {req.subject_name_snapshot}
                           </p>
                         </td>
                         <td className="px-4 py-3.5 text-slate-700">
@@ -213,10 +225,10 @@ export default function HeadDepartmentApprovalPage() {
                             {SEMESTER_LABELS[req.semester] ?? req.semester}
                           </p>
                         </td>
-                        <td className="px-4 py-3.5 text-right font-medium">
+                        <td className="px-4 py-3.5 text-right font-semibold">
                           {req.total_papers}
                         </td>
-                        <td className="px-4 py-3.5 text-right font-semibold text-slate-900">
+                        <td className="px-4 py-3.5 text-right font-bold text-ctump-900">
                           {formatVnd(req.total_amount)}
                         </td>
                         <td className="px-4 py-3.5">
