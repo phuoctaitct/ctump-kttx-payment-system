@@ -11,13 +11,21 @@ import {
   Building2,
   Landmark,
   AlertTriangle,
+  Globe2,
+  FileSpreadsheet,
+  CalendarRange,
 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/kttx/status-badge";
 import { WorkflowStepper } from "@/components/kttx/workflow-stepper";
-import { formatDateTimeVn, formatVnd } from "@/lib/utils";
-import { PAYMENT_CATEGORY_LABELS, SEMESTER_LABELS } from "@/lib/workflow";
+import { formatDateTimeVn, formatDateVn, formatVnd } from "@/lib/utils";
+import {
+  PAYMENT_CATEGORY_LABELS,
+  RATE_CATEGORY_BADGES,
+  SEMESTER_LABELS,
+} from "@/lib/workflow";
+import { PREVIEW_PAYMENT_RATES } from "@/lib/preview-data";
 import type { KttxRequest } from "@/types/kttx";
 
 export function RequestDetailModal({
@@ -34,6 +42,10 @@ export function RequestDetailModal({
   if (!request) return null;
 
   const canDownloadOfficial = request.status === "GENERATED";
+  const rateBadge = RATE_CATEGORY_BADGES[request.rate_category];
+  const rateInfo = PREVIEW_PAYMENT_RATES.find(
+    (r) => r.category_code === request.rate_category
+  );
 
   return (
     <Modal
@@ -55,15 +67,22 @@ export function RequestDetailModal({
         {/* Trạng thái & Tiến độ */}
         <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
-              Tiến độ xử lý hồ sơ
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold tracking-wider text-slate-500 uppercase">
+                Tiến độ xử lý
+              </span>
+              <span
+                className={`inline-flex rounded-md border px-2 py-0.5 text-[11px] font-semibold ${rateBadge.className}`}
+              >
+                {rateBadge.label}
+              </span>
+            </div>
             <StatusBadge status={request.status} />
           </div>
           <WorkflowStepper status={request.status} />
         </div>
 
-        {/* Lý do trả hồ sơ (nếu có) */}
+        {/* Lý do trả hồ sơ */}
         {request.status === "RETURNED_TO_LECTURER" && request.last_return_reason ? (
           <div className="flex items-start gap-3 rounded-xl border border-orange-200 bg-orange-50 p-4 text-sm text-orange-900">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-orange-600" />
@@ -79,18 +98,14 @@ export function RequestDetailModal({
           <div className="rounded-xl border border-slate-200 p-4">
             <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-ctump-800">
               <Building2 className="h-4 w-4" />
-              Thông tin giảng viên & Công việc
+              Thông tin giảng viên &amp; Tổ chức chấm
             </div>
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between gap-2">
                 <dt className="text-slate-500">Giảng viên:</dt>
-                <dd className="text-right font-medium text-slate-900">
+                <dd className="text-right font-semibold text-slate-900">
                   {request.lecturer_name} ({request.employee_code})
                 </dd>
-              </div>
-              <div className="flex justify-between gap-2">
-                <dt className="text-slate-500">Email CTUMP:</dt>
-                <dd className="text-right text-slate-700">{request.lecturer_email}</dd>
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="text-slate-500">Đơn vị:</dt>
@@ -100,14 +115,23 @@ export function RequestDetailModal({
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="text-slate-500">Năm học / Học kỳ:</dt>
-                <dd className="text-right text-slate-800">
-                  {request.academic_year} • {SEMESTER_LABELS[request.semester] ?? request.semester} • Tháng {request.month}
+                <dd className="text-right font-medium text-slate-800">
+                  {request.academic_year} • {SEMESTER_LABELS[request.semester] ?? request.semester}
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-slate-500">Môn học / Lần thi:</dt>
-                <dd className="text-right font-medium text-slate-900">
-                  {request.subject_name_snapshot} ({request.exam_attempt})
+                <dt className="flex items-center gap-1 text-slate-500">
+                  <CalendarRange className="h-3.5 w-3.5" />
+                  Thời gian tổ chức:
+                </dt>
+                <dd className="text-right font-medium text-slate-800">
+                  {formatDateVn(request.org_date_from)} → {formatDateVn(request.org_date_to)}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-slate-500">Học phần:</dt>
+                <dd className="text-right font-semibold text-slate-900">
+                  {request.subject_code_snapshot} – {request.subject_name_snapshot}
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
@@ -120,24 +144,24 @@ export function RequestDetailModal({
           <div className="rounded-xl border border-slate-200 p-4">
             <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-ctump-800">
               <Landmark className="h-4 w-4" />
-              Thông tin thanh toán & Ngân hàng
+              Thông tin thanh toán &amp; Mẫu C18-HD
             </div>
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between gap-2">
                 <dt className="text-slate-500">Hình thức đề nghị:</dt>
-                <dd className="font-medium text-slate-900">
+                <dd className="font-semibold text-slate-900">
                   {PAYMENT_CATEGORY_LABELS[request.payment_type]}
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="text-slate-500">Tên tài khoản:</dt>
-                <dd className="font-medium text-slate-900">
+                <dd className="font-semibold text-slate-900">
                   {request.bank_account_snapshot.bank_account_name}
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="text-slate-500">Số tài khoản:</dt>
-                <dd className="font-mono font-semibold text-ctump-800">
+                <dd className="font-mono font-bold text-ctump-800">
                   {request.bank_account_snapshot.bank_account_number}
                 </dd>
               </div>
@@ -163,63 +187,99 @@ export function RequestDetailModal({
           </div>
         </div>
 
-        {/* Bảng chiết tính chi tiết */}
+        {/* Bảng chiết tính chi tiết chuẩn cột file Excel CTUMP */}
         <div>
-          <h4 className="mb-2 text-sm font-semibold text-slate-900">
-            Bảng chiết tính chi tiết theo lớp học
-          </h4>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-sm font-bold text-slate-900">
+              {rateInfo?.sheet_title ?? "Bảng chiết tính chi tiết"}
+            </h4>
+            <span className="text-xs text-slate-500">
+              Thành tiền = Số lượng SV × Định mức × Hệ số
+            </span>
+          </div>
           <div className="overflow-x-auto rounded-xl border border-slate-200">
             <table className="admin-table w-full text-left text-sm">
               <thead>
                 <tr>
-                  <th className="px-3.5 py-2.5 text-center">STT</th>
-                  <th className="px-3.5 py-2.5">Mã lớp / Tên lớp</th>
-                  <th className="px-3.5 py-2.5">Nội dung công việc</th>
-                  <th className="px-3.5 py-2.5 text-right">Số bài</th>
-                  <th className="px-3.5 py-2.5 text-right">Định mức</th>
-                  <th className="px-3.5 py-2.5 text-right">Thành tiền</th>
+                  <th className="px-3 py-2.5 text-center">STT</th>
+                  <th className="px-3 py-2.5">Tên học phần</th>
+                  <th className="px-3 py-2.5">Mã HP</th>
+                  <th className="px-3 py-2.5">Lớp</th>
+                  <th className="px-3 py-2.5 text-right">SL SV</th>
+                  <th className="px-3 py-2.5 text-right">Định mức</th>
+                  <th className="px-3 py-2.5 text-center">Hệ số</th>
+                  <th className="px-3 py-2.5 text-right">Thành tiền</th>
+                  <th className="px-3 py-2.5">Ghi chú</th>
                 </tr>
               </thead>
               <tbody>
                 {request.details.map((row, index) => (
                   <tr key={row.detail_id}>
-                    <td className="px-3.5 py-2.5 text-center text-slate-500">
+                    <td className="px-3 py-2.5 text-center text-slate-500">
                       {index + 1}
                     </td>
-                    <td className="px-3.5 py-2.5">
-                      <span className="font-semibold text-slate-900">{row.class_code}</span>
-                      <p className="text-xs text-slate-500">{row.class_name}</p>
+                    <td className="px-3 py-2.5 font-medium text-slate-900">
+                      {row.subject_name}
                     </td>
-                    <td className="px-3.5 py-2.5 text-slate-700">{row.work_description}</td>
-                    <td className="px-3.5 py-2.5 text-right font-medium">
+                    <td className="px-3 py-2.5 font-mono text-xs text-slate-700">
+                      {row.subject_code}
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <span className="font-semibold text-slate-900">{row.class_code}</span>
+                      {row.is_indian_class ? (
+                        <span className="ml-1.5 inline-flex items-center gap-0.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                          <Globe2 className="h-2.5 w-2.5" />
+                          Ấn Độ
+                        </span>
+                      ) : null}
+                    </td>
+                    <td className="px-3 py-2.5 text-right font-semibold">
                       {row.number_of_papers}
                     </td>
-                    <td className="px-3.5 py-2.5 text-right text-slate-700">
-                      {formatVnd(row.payment_rate)}
+                    <td className="px-3 py-2.5 text-right text-slate-700">
+                      {formatVnd(row.payment_rate, false)}
                     </td>
-                    <td className="px-3.5 py-2.5 text-right font-semibold text-slate-900">
+                    <td className="px-3 py-2.5 text-center">
+                      <span
+                        className={`inline-flex rounded-full px-2 py-0.5 text-xs font-bold ${
+                          row.coefficient > 1
+                            ? "bg-amber-100 text-amber-900"
+                            : "bg-slate-100 text-slate-700"
+                        }`}
+                      >
+                        ×{row.coefficient}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2.5 text-right font-bold text-ctump-900">
                       {formatVnd(row.amount)}
+                    </td>
+                    <td className="px-3 py-2.5 text-xs text-slate-600">
+                      {row.notes || "—"}
                     </td>
                   </tr>
                 ))}
               </tbody>
               <tfoot className="bg-ctump-50/70">
                 <tr>
-                  <td colSpan={3} className="px-3.5 py-3 font-semibold text-ctump-900">
+                  <td colSpan={4} className="px-3 py-3 font-bold text-ctump-900">
                     Tổng cộng
                   </td>
-                  <td className="px-3.5 py-3 text-right font-bold text-ctump-900">
-                    {request.total_papers} bài
+                  <td className="px-3 py-3 text-right font-bold text-ctump-900">
+                    {request.total_papers} SV
                   </td>
-                  <td className="px-3.5 py-3" />
-                  <td className="px-3.5 py-3 text-right text-base font-bold text-ctump-800">
+                  <td colSpan={2} />
+                  <td className="px-3 py-3 text-right text-base font-bold text-ctump-800">
                     {formatVnd(request.total_amount)}
                   </td>
+                  <td />
                 </tr>
                 <tr>
-                  <td colSpan={6} className="border-t border-ctump-100 px-3.5 py-2 text-xs text-slate-700">
+                  <td
+                    colSpan={9}
+                    className="border-t border-ctump-100 px-3 py-2 text-xs text-slate-700"
+                  >
                     <strong>Bằng chữ:</strong>{" "}
-                    <span className="italic">{request.amount_in_words}</span>
+                    <span className="italic font-medium">{request.amount_in_words}</span>
                   </td>
                 </tr>
               </tfoot>
@@ -227,15 +287,15 @@ export function RequestDetailModal({
           </div>
         </div>
 
-        {/* Bộ 3 biểu mẫu đầu ra */}
+        {/* Bộ 4 biểu mẫu chuẩn theo file Excel CTUMP */}
         <div className="rounded-xl border border-slate-200 p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h4 className="text-sm font-semibold text-slate-900">
-                Bộ 3 biểu mẫu thanh toán chính thức (Word & PDF)
+              <h4 className="text-sm font-bold text-slate-900">
+                Bộ biểu mẫu thanh toán chuẩn CTUMP (Word / Excel &amp; PDF)
               </h4>
               <p className="text-xs text-slate-500">
-                Chỉ kết xuất khi hồ sơ có đủ xác nhận của Trưởng Bộ môn và Phòng Đào tạo. Vị trí ký tay được giữ trống để in và ký trực tiếp.
+                Chỉ kết xuất khi có đủ xác nhận của Trưởng Bộ môn và Phòng Đào tạo Đại học. Giữ trống khu vực chữ ký tay khi in.
               </p>
             </div>
             {!canDownloadOfficial ? (
@@ -246,72 +306,72 @@ export function RequestDetailModal({
             ) : null}
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {[
               {
-                code: "Mẫu 01-HD",
-                title: "Giấy đề nghị chi tiền",
-                file: "TEMPLATE_01_HD.docx",
+                code: "Biểu mẫu 1",
+                title: "Giấy đề nghị chi tiền (kèm Phần duyệt chi của Trường)",
+                icon: FileText,
               },
               {
-                code: "Mẫu C02-HD",
-                title: "Bảng kê chứng từ thanh toán",
-                file: "TEMPLATE_C02_HD.docx",
+                code: "Biểu mẫu 2",
+                title: "Bảng kê chứng từ chi tiền",
+                icon: FileText,
               },
               {
-                code: "Bảng chiết tính",
-                title: "Chiết tính tiền chấm KTTX",
-                file: "TEMPLATE_CALCULATION_KTTX.docx",
+                code: "Mẫu số C18-HD",
+                title: "Bảng tổng hợp thanh toán chấm KTTX, chấm thi Thực hành",
+                icon: FileSpreadsheet,
               },
-            ].map((doc) => (
-              <div
-                key={doc.code}
-                className="flex flex-col justify-between rounded-lg border border-slate-200 bg-slate-50/70 p-3"
-              >
-                <div className="flex items-start gap-2.5">
-                  <FileText className="mt-0.5 h-4 w-4 shrink-0 text-ctump-700" />
-                  <div>
-                    <p className="text-xs font-semibold text-ctump-800">{doc.code}</p>
-                    <p className="text-xs font-medium text-slate-800">{doc.title}</p>
+              {
+                code: "Bảng chiết tính + Ký nhận",
+                title: `${rateInfo?.short_label ?? "Chiết tính"} & Danh sách cán bộ ký nhận`,
+                icon: FileSpreadsheet,
+              },
+            ].map((doc) => {
+              const Icon = doc.icon;
+              return (
+                <div
+                  key={doc.code}
+                  className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-3.5"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ctump-100 text-ctump-800">
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <p className="text-xs font-bold text-ctump-800">{doc.code}</p>
+                      <p className="text-xs font-medium text-slate-800">{doc.title}</p>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex gap-2">
+                    <Button
+                      size="sm"
+                      variant={canDownloadOfficial ? "secondary" : "outline"}
+                      disabled={!canDownloadOfficial}
+                      className="flex-1 text-[11px]"
+                    >
+                      Tải DOCX/XLSX
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={canDownloadOfficial ? "primary" : "outline"}
+                      disabled={!canDownloadOfficial}
+                      className="flex-1 text-[11px]"
+                    >
+                      Tải PDF
+                    </Button>
                   </div>
                 </div>
-                <div className="mt-3 flex gap-2">
-                  <Button
-                    size="sm"
-                    variant={canDownloadOfficial ? "secondary" : "outline"}
-                    disabled={!canDownloadOfficial}
-                    className="flex-1 text-[11px]"
-                    title={
-                      canDownloadOfficial
-                        ? "Sẽ tải DOCX từ Google Drive ở Giai đoạn 6"
-                        : "Hồ sơ chưa đủ xác nhận của Trưởng Bộ môn & Phòng Đào tạo"
-                    }
-                  >
-                    Tải DOCX
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={canDownloadOfficial ? "primary" : "outline"}
-                    disabled={!canDownloadOfficial}
-                    className="flex-1 text-[11px]"
-                    title={
-                      canDownloadOfficial
-                        ? "Sẽ tải PDF từ Google Drive ở Giai đoạn 6"
-                        : "Hồ sơ chưa đủ xác nhận của Trưởng Bộ môn & Phòng Đào tạo"
-                    }
-                  >
-                    Tải PDF
-                  </Button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
         {/* Lịch sử phê duyệt */}
         <div>
-          <h4 className="mb-2 text-sm font-semibold text-slate-900">
-            Lịch sử xác nhận & phê duyệt
+          <h4 className="mb-2 text-sm font-bold text-slate-900">
+            Lịch sử xác nhận &amp; phê duyệt
           </h4>
           {request.approvals.length === 0 ? (
             <div className="flex items-center gap-2 rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500">
@@ -340,7 +400,7 @@ export function RequestDetailModal({
                           (
                           {item.approval_role === "HEAD_DEPARTMENT"
                             ? "Trưởng Bộ môn"
-                            : "Phòng Đào tạo"}
+                            : "Phòng Đào tạo Đại học"}
                           )
                         </span>
                       </p>
