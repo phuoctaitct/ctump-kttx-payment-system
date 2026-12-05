@@ -16,6 +16,13 @@ import {
   Calculator,
   CheckCircle2,
   AlertCircle,
+  Globe2,
+  RotateCcw,
+  ClipboardList,
+  Stethoscope,
+  Award,
+  FileCheck,
+  CalendarRange,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
@@ -28,15 +35,27 @@ import {
   PREVIEW_SUBJECTS,
 } from "@/lib/preview-data";
 import { createRequestSchema, type CreateRequestInput } from "@/lib/validations/request";
-import { formatVnd, numberToVietnameseWords } from "@/lib/utils";
+import { formatDateVn, formatVnd, numberToVietnameseWords } from "@/lib/utils";
 import { PAYMENT_CATEGORY_LABELS, SEMESTER_LABELS } from "@/lib/workflow";
+import type { RateCategoryCode } from "@/types/kttx";
+
+const CATEGORY_ICONS: Record<
+  RateCategoryCode,
+  React.ComponentType<{ className?: string }>
+> = {
+  KTTX: ClipboardList,
+  TH_DIEU_KIEN: FileCheck,
+  TH_COT_DIEM_RIENG: Award,
+  OSCE: Stethoscope,
+};
 
 export default function NewKttxRequestPage() {
   const lecturer = PREVIEW_LECTURERS[0];
   const deptSubjects = PREVIEW_SUBJECTS.filter(
     (s) => s.department_id === lecturer.department_id
   );
-  const defaultRate = PREVIEW_PAYMENT_RATES[0];
+  const defaultSubject = deptSubjects[0] ?? PREVIEW_SUBJECTS[0];
+  const defaultRate = PREVIEW_PAYMENT_RATES[0]; // KTTX: 5.000đ
 
   const [previewOpen, setPreviewOpen] = React.useState(false);
   const [confirmOpen, setConfirmOpen] = React.useState(false);
@@ -50,9 +69,13 @@ export default function NewKttxRequestPage() {
     defaultValues: {
       academic_year: "2026-2027",
       semester: "HK1",
-      month: "12/2026",
+      org_date_from: "2026-11-10",
+      org_date_to: "2026-11-25",
+      month: "11/2026",
+      rate_category: defaultRate.category_code,
+      custom_rate: defaultRate.payment_rate,
       work_type: defaultRate.work_type,
-      subject_id: deptSubjects[0]?.subject_id ?? "",
+      subject_id: defaultSubject.subject_id,
       exam_attempt: "Lần 1",
       payment_type: "THANH_TOAN",
       advance_amount: 0,
@@ -60,13 +83,30 @@ export default function NewKttxRequestPage() {
       notes: "",
       details: [
         {
+          subject_code: defaultSubject.subject_code,
+          subject_name: defaultSubject.subject_name,
           class_id: PREVIEW_CLASSES[0].class_id,
           class_code: PREVIEW_CLASSES[0].class_code,
           class_name: PREVIEW_CLASSES[0].class_name,
-          work_description: "Chấm bài kiểm tra thường xuyên lần 1",
+          work_description: "Chấm kiểm tra thường xuyên",
           number_of_papers: 60,
           payment_rate: defaultRate.payment_rate,
+          is_indian_class: false,
+          coefficient: 1,
           notes: "",
+        },
+        {
+          subject_code: defaultSubject.subject_code,
+          subject_name: defaultSubject.subject_name,
+          class_id: PREVIEW_CLASSES[1].class_id,
+          class_code: PREVIEW_CLASSES[1].class_code,
+          class_name: PREVIEW_CLASSES[1].class_name,
+          work_description: "Chấm kiểm tra thường xuyên (Lớp Ấn Độ)",
+          number_of_papers: 40,
+          payment_rate: defaultRate.payment_rate,
+          is_indian_class: true,
+          coefficient: 2,
+          notes: "Lớp Ấn Độ tính hệ số 2",
         },
       ],
     },
@@ -78,20 +118,26 @@ export default function NewKttxRequestPage() {
   });
 
   const watchedDetails = form.watch("details");
-  const watchedWorkType = form.watch("work_type");
+  const watchedRateCategory = form.watch("rate_category");
+  const watchedCustomRate = form.watch("custom_rate");
   const watchedSubjectId = form.watch("subject_id");
   const watchedPaymentType = form.watch("payment_type");
   const watchedAcademicYear = form.watch("academic_year");
   const watchedSemester = form.watch("semester");
-  const watchedMonth = form.watch("month");
+  const watchedOrgFrom = form.watch("org_date_from");
+  const watchedOrgTo = form.watch("org_date_to");
   const watchedExamAttempt = form.watch("exam_attempt");
 
   const selectedRateObj = React.useMemo(
     () =>
-      PREVIEW_PAYMENT_RATES.find((r) => r.work_type === watchedWorkType) ??
+      PREVIEW_PAYMENT_RATES.find((r) => r.category_code === watchedRateCategory) ??
       defaultRate,
-    [watchedWorkType, defaultRate]
+    [watchedRateCategory, defaultRate]
   );
+
+  const selectedSubject =
+    PREVIEW_SUBJECTS.find((s) => s.subject_id === watchedSubjectId) ??
+    defaultSubject;
 
   const availableClasses = React.useMemo(() => {
     const bySubj = PREVIEW_CLASSES.filter(
@@ -106,17 +152,46 @@ export default function NewKttxRequestPage() {
   );
   const totalAmount = watchedDetails.reduce(
     (sum, row) =>
-      sum + (Number(row.number_of_papers) || 0) * (Number(row.payment_rate) || 0),
+      sum +
+      (Number(row.number_of_papers) || 0) *
+        (Number(row.payment_rate) || 0) *
+        (Number(row.coefficient) || 1),
     0
   );
   const amountInWords = numberToVietnameseWords(totalAmount);
 
-  const handleWorkTypeChange = (newWorkType: string) => {
-    form.setValue("work_type", newWorkType);
-    const rate = PREVIEW_PAYMENT_RATES.find((r) => r.work_type === newWorkType);
-    if (rate) {
+  const handleSelectRateCategory = (categoryCode: RateCategoryCode) => {
+    const found = PREVIEW_PAYMENT_RATES.find(
+      (r) => r.category_code === categoryCode
+    );
+    if (!found) return;
+    form.setValue("rate_category", found.category_code);
+    form.setValue("work_type", found.work_type);
+    form.setValue("custom_rate", found.payment_rate);
+    watchedDetails.forEach((_, index) => {
+      form.setValue(`details.${index}.payment_rate`, found.payment_rate);
+    });
+  };
+
+  const handleCustomRateChange = (val: number) => {
+    const safeVal = Number.isFinite(val) && val >= 0 ? val : 0;
+    form.setValue("custom_rate", safeVal);
+    watchedDetails.forEach((_, index) => {
+      form.setValue(`details.${index}.payment_rate`, safeVal);
+    });
+  };
+
+  const handleResetStandardRate = () => {
+    handleCustomRateChange(selectedRateObj.payment_rate);
+  };
+
+  const handleSubjectChange = (subjectId: string) => {
+    form.setValue("subject_id", subjectId);
+    const subj = PREVIEW_SUBJECTS.find((s) => s.subject_id === subjectId);
+    if (subj) {
       watchedDetails.forEach((_, index) => {
-        form.setValue(`details.${index}.payment_rate`, rate.payment_rate);
+        form.setValue(`details.${index}.subject_code`, subj.subject_code);
+        form.setValue(`details.${index}.subject_name`, subj.subject_name);
       });
     }
   };
@@ -127,19 +202,44 @@ export default function NewKttxRequestPage() {
       form.setValue(`details.${index}.class_id`, cls.class_id);
       form.setValue(`details.${index}.class_code`, cls.class_code);
       form.setValue(`details.${index}.class_name`, cls.class_name);
+      const isIndia = Boolean(cls.is_indian_class);
+      form.setValue(`details.${index}.is_indian_class`, isIndia);
+      form.setValue(`details.${index}.coefficient`, isIndia ? 2 : 1);
+      form.setValue(
+        `details.${index}.notes`,
+        isIndia ? "Lớp Ấn Độ tính hệ số 2" : ""
+      );
+    }
+  };
+
+  const handleToggleIndianClass = (index: number) => {
+    const current = Boolean(watchedDetails[index]?.is_indian_class);
+    const next = !current;
+    form.setValue(`details.${index}.is_indian_class`, next);
+    form.setValue(`details.${index}.coefficient`, next ? 2 : 1);
+    const currentNotes = watchedDetails[index]?.notes ?? "";
+    if (next && !currentNotes) {
+      form.setValue(`details.${index}.notes`, "Lớp Ấn Độ tính hệ số 2");
+    } else if (!next && currentNotes === "Lớp Ấn Độ tính hệ số 2") {
+      form.setValue(`details.${index}.notes`, "");
     }
   };
 
   const handleAddRow = () => {
     const fallbackClass = availableClasses[0] ?? PREVIEW_CLASSES[0];
+    const isIndia = Boolean(fallbackClass.is_indian_class);
     append({
+      subject_code: selectedSubject.subject_code,
+      subject_name: selectedSubject.subject_name,
       class_id: fallbackClass.class_id,
       class_code: fallbackClass.class_code,
       class_name: fallbackClass.class_name,
-      work_description: `Chấm KTTX ${watchedExamAttempt.toLowerCase()}`,
+      work_description: `${selectedRateObj.short_label} (${watchedExamAttempt})`,
       number_of_papers: 40,
-      payment_rate: selectedRateObj.payment_rate,
-      notes: "",
+      payment_rate: Number(watchedCustomRate) || selectedRateObj.payment_rate,
+      is_indian_class: isIndia,
+      coefficient: isIndia ? 2 : 1,
+      notes: isIndia ? "Lớp Ấn Độ tính hệ số 2" : "",
     });
   };
 
@@ -149,7 +249,7 @@ export default function NewKttxRequestPage() {
     setActionBanner({
       type: "draft",
       message:
-        "Biểu mẫu đã hợp lệ (Zod validation). Ở Giai đoạn 3, thao tác này sẽ gọi POST /api/requests để lưu bản nháp trực tiếp vào Google Sheets (Sheet REQUESTS & REQUEST_DETAILS).",
+        "Dữ liệu hợp lệ theo Zod validation. Ở Giai đoạn 3, thao tác này sẽ lưu bản nháp trực tiếp vào Google Sheets (Sheet REQUESTS & REQUEST_DETAILS).",
     });
   };
 
@@ -164,26 +264,25 @@ export default function NewKttxRequestPage() {
     setActionBanner({
       type: "submit",
       message:
-        "Đã kiểm tra hợp lệ toàn bộ 5 phần kê khai. Ở Giai đoạn 3–5, hệ thống sẽ gửi hồ sơ tới Trưởng Bộ môn Nội kèm Idempotency-Key và ghi nhật ký AUDIT_LOGS trên Google Sheets.",
+        "Hồ sơ đã kiểm tra hợp lệ đầy đủ 5 phần (bao gồm định mức & hệ số Lớp Ấn Độ ×2). Ở Giai đoạn 3–5, hệ thống sẽ gửi tới Trưởng Bộ môn và ghi nhật ký AUDIT_LOGS.",
     });
   };
 
-  const selectedSubject = PREVIEW_SUBJECTS.find(
-    (s) => s.subject_id === watchedSubjectId
-  );
+  const isRateCustomized =
+    Number(watchedCustomRate) !== selectedRateObj.payment_rate;
 
   return (
     <AppShell
       activePortal="LECTURER"
-      pageTitle="Tạo hồ sơ thanh toán tiền chấm KTTX"
-      pageSubtitle="Hoàn thiện đầy đủ 5 phần thông tin dưới đây để lưu nháp hoặc gửi Trưởng Bộ môn xác nhận"
+      pageTitle="Tạo hồ sơ Thanh toán Chấm KTTX và TH"
+      pageSubtitle="Chọn loại hình chấm (KTTX / TH điều kiện / TH cột điểm riêng / OSCE), nhập số lượng SV và bật hệ số ×2 nếu là Lớp Ấn Độ"
     >
       <form className="space-y-6" onSubmit={(e) => e.preventDefault()}>
         {actionBanner ? (
-          <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+          <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 shadow-2xs">
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
             <div className="flex-1">
-              <p className="font-semibold">
+              <p className="font-bold">
                 {actionBanner.type === "draft"
                   ? "Kiểm tra lưu nháp thành công (Giai đoạn 1 Preview)"
                   : "Xác nhận gửi hồ sơ thành công (Giai đoạn 1 Preview)"}
@@ -197,14 +296,16 @@ export default function NewKttxRequestPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-ctump-900">
-              <UserCheck className="h-4 w-4 text-ctump-700" />
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-ctump-50 text-ctump-700">
+                <UserCheck className="h-4 w-4" />
+              </span>
               Phần A – Thông tin giảng viên
             </CardTitle>
             <CardDescription>
-              Tự động truy xuất từ cơ sở dữ liệu giảng viên (Sheet LECTURERS) – không cần nhập tay.
+              Tự động điền từ cơ sở dữ liệu giảng viên (Sheet LECTURERS).
             </CardDescription>
           </CardHeader>
-          <CardContent className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+          <CardContent className="grid grid-cols-1 gap-3.5 text-sm sm:grid-cols-2 lg:grid-cols-3">
             {[
               { label: "Họ và tên giảng viên", value: lecturer.full_name },
               { label: "Email CTUMP", value: lecturer.email },
@@ -215,141 +316,235 @@ export default function NewKttxRequestPage() {
             ].map((item) => (
               <div
                 key={item.label}
-                className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5"
+                className="rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5"
               >
                 <p className="text-xs text-slate-500">{item.label}</p>
-                <p className="mt-0.5 font-medium text-slate-900">{item.value}</p>
+                <p className="mt-0.5 font-semibold text-slate-900">{item.value}</p>
               </div>
             ))}
           </CardContent>
         </Card>
 
-        {/* PHẦN B – Thông tin công việc */}
+        {/* PHẦN B – Loại hình chấm, Định mức chuẩn & Thời gian tổ chức */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-ctump-900">
-              <Briefcase className="h-4 w-4 text-ctump-700" />
-              Phần B – Thông tin công việc
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-ctump-50 text-ctump-700">
+                <Briefcase className="h-4 w-4" />
+              </span>
+              Phần B – Loại hình chấm, Định mức &amp; Thời gian tổ chức
             </CardTitle>
             <CardDescription>
-              Định mức chi trả được tự động áp dụng theo loại công việc đã được Quản trị viên cấu hình theo quyết định hiện hành.
+              Chọn 1 trong 4 mức định mức cố định theo quy định CTUMP (có thể nhập số điều chỉnh nếu có thay đổi).
             </CardDescription>
           </CardHeader>
-          <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <CardContent className="space-y-5">
+            {/* 4 thẻ chọn định mức trực quan */}
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                Năm học <span className="text-rose-600">*</span>
+              <label className="mb-2 block text-xs font-bold tracking-wide text-slate-700 uppercase">
+                1. Chọn loại hình chấm &amp; định mức chuẩn <span className="text-rose-600">*</span>
               </label>
-              <select
-                {...form.register("academic_year")}
-                className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm focus:border-ctump-700 focus:outline-none focus:ring-2 focus:ring-ctump-100"
-              >
-                <option value="2026-2027">2026-2027</option>
-                <option value="2025-2026">2025-2026</option>
-                <option value="2027-2028">2027-2028</option>
-              </select>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {PREVIEW_PAYMENT_RATES.map((rate) => {
+                  const Icon = CATEGORY_ICONS[rate.category_code];
+                  const isSelected = watchedRateCategory === rate.category_code;
+                  return (
+                    <button
+                      key={rate.rate_id}
+                      type="button"
+                      onClick={() => handleSelectRateCategory(rate.category_code)}
+                      className={`group flex flex-col justify-between rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
+                        isSelected
+                          ? "border-ctump-700 bg-gradient-to-br from-ctump-50 to-sky-50/70 ring-2 ring-ctump-600/25 shadow-sm"
+                          : "border-slate-200 bg-white hover:border-ctump-300 hover:bg-slate-50"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors ${
+                            isSelected
+                              ? "bg-ctump-800 text-white shadow-xs"
+                              : "bg-slate-100 text-slate-600 group-hover:bg-ctump-100 group-hover:text-ctump-800"
+                          }`}
+                        >
+                          <Icon className="h-4 w-4" />
+                        </span>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                            isSelected
+                              ? "bg-ctump-800 text-white"
+                              : "bg-slate-100 text-slate-700"
+                          }`}
+                        >
+                          {formatVnd(rate.payment_rate, false)}đ
+                        </span>
+                      </div>
+                      <div className="mt-3">
+                        <p className="text-sm font-bold text-slate-900">
+                          {rate.short_label}
+                        </p>
+                        <p className="mt-0.5 line-clamp-2 text-xs text-slate-500">
+                          {rate.work_type}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                Học kỳ <span className="text-rose-600">*</span>
-              </label>
-              <select
-                {...form.register("semester")}
-                className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm focus:border-ctump-700 focus:outline-none focus:ring-2 focus:ring-ctump-100"
-              >
-                <option value="HK1">Học kỳ I</option>
-                <option value="HK2">Học kỳ II</option>
-                <option value="HK_HE">Học kỳ Hè</option>
-              </select>
+            {/* Ô nhập số định mức tùy chỉnh khi có thay đổi */}
+            <div className="flex flex-wrap items-end justify-between gap-4 rounded-xl border border-ctump-100 bg-ctump-50/60 p-4">
+              <div className="min-w-[240px] flex-1">
+                <label className="mb-1.5 block text-xs font-bold text-ctump-900">
+                  Định mức áp dụng (đồng / sinh viên) – Nhập số nếu có thay đổi
+                </label>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="relative w-52">
+                    <input
+                      type="number"
+                      min={1000}
+                      step={1000}
+                      value={watchedCustomRate}
+                      onChange={(e) =>
+                        handleCustomRateChange(Number(e.target.value))
+                      }
+                      className="h-10 w-full rounded-xl border border-ctump-300 bg-white px-3.5 pr-14 text-right font-mono text-sm font-bold text-ctump-900 focus:border-ctump-700 focus:outline-none focus:ring-2 focus:ring-ctump-200"
+                    />
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">
+                      đồng
+                    </span>
+                  </div>
+                  {isRateCustomized ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={handleResetStandardRate}
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      Đặt lại mức chuẩn ({formatVnd(selectedRateObj.payment_rate, false)}đ)
+                    </Button>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      Đang dùng định mức chuẩn
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+                <Globe2 className="h-4 w-4 shrink-0 text-amber-700" />
+                <span>
+                  <strong>Quy tắc Lớp Ấn Độ:</strong> Nhân <strong>Hệ số 2</strong> định mức (VD:{" "}
+                  {formatVnd((Number(watchedCustomRate) || 0) * 2)}/SV).
+                </span>
+              </div>
             </div>
 
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                Tháng thực hiện <span className="text-rose-600">*</span>
-              </label>
-              <input
-                type="text"
-                {...form.register("month")}
-                placeholder="VD: 12/2026"
-                className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm focus:border-ctump-700 focus:outline-none focus:ring-2 focus:ring-ctump-100"
-              />
-            </div>
+            {/* Thông tin năm học, HK I/II/III, thời gian tổ chức, học phần */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  Năm học <span className="text-rose-600">*</span>
+                </label>
+                <select
+                  {...form.register("academic_year")}
+                  className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm focus:border-ctump-700 focus:outline-none focus:ring-2 focus:ring-ctump-100"
+                >
+                  <option value="2026-2027">2026-2027</option>
+                  <option value="2025-2026">2025-2026</option>
+                  <option value="2027-2028">2027-2028</option>
+                </select>
+              </div>
 
-            <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                Loại công việc (theo cấu hình định mức) <span className="text-rose-600">*</span>
-              </label>
-              <select
-                value={watchedWorkType}
-                onChange={(e) => handleWorkTypeChange(e.target.value)}
-                className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm focus:border-ctump-700 focus:outline-none focus:ring-2 focus:ring-ctump-100"
-              >
-                {PREVIEW_PAYMENT_RATES.map((rate) => (
-                  <option key={rate.rate_id} value={rate.work_type}>
-                    {rate.work_type} — {formatVnd(rate.payment_rate)}/bài ({rate.approval_reference})
-                  </option>
-                ))}
-              </select>
-            </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  Học kỳ <span className="text-rose-600">*</span>
+                </label>
+                <select
+                  {...form.register("semester")}
+                  className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium focus:border-ctump-700 focus:outline-none focus:ring-2 focus:ring-ctump-100"
+                >
+                  <option value="HK1">Học kỳ I</option>
+                  <option value="HK2">Học kỳ II</option>
+                  <option value="HK3">HK III</option>
+                </select>
+              </div>
 
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                Lần thi / Đợt kiểm tra <span className="text-rose-600">*</span>
-              </label>
-              <select
-                {...form.register("exam_attempt")}
-                className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm focus:border-ctump-700 focus:outline-none focus:ring-2 focus:ring-ctump-100"
-              >
-                <option value="Lần 1">Lần 1</option>
-                <option value="Lần 2">Lần 2</option>
-                <option value="Kiểm tra bổ sung">Kiểm tra bổ sung</option>
-              </select>
-            </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  Đợt / Lần thi <span className="text-rose-600">*</span>
+                </label>
+                <select
+                  {...form.register("exam_attempt")}
+                  className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm focus:border-ctump-700 focus:outline-none focus:ring-2 focus:ring-ctump-100"
+                >
+                  <option value="Lần 1">Lần 1</option>
+                  <option value="Lần 2">Lần 2</option>
+                  <option value="Đợt bổ sung">Đợt bổ sung</option>
+                </select>
+              </div>
 
-            <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                Môn học <span className="text-rose-600">*</span>
-              </label>
-              <select
-                {...form.register("subject_id")}
-                className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm focus:border-ctump-700 focus:outline-none focus:ring-2 focus:ring-ctump-100"
-              >
-                {deptSubjects.map((subj) => (
-                  <option key={subj.subject_id} value={subj.subject_id}>
-                    {subj.subject_code} – {subj.subject_name}
-                  </option>
-                ))}
-              </select>
-            </div>
+              <div>
+                <label className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-slate-700">
+                  <CalendarRange className="h-3.5 w-3.5 text-ctump-700" />
+                  Thời gian tổ chức từ ngày <span className="text-rose-600">*</span>
+                </label>
+                <input
+                  type="date"
+                  {...form.register("org_date_from")}
+                  className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm focus:border-ctump-700 focus:outline-none focus:ring-2 focus:ring-ctump-100"
+                />
+              </div>
 
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                Ghi chú hồ sơ
-              </label>
-              <input
-                type="text"
-                {...form.register("notes")}
-                placeholder="Ghi chú bổ sung (nếu có)"
-                className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm focus:border-ctump-700 focus:outline-none focus:ring-2 focus:ring-ctump-100"
-              />
+              <div>
+                <label className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-slate-700">
+                  <CalendarRange className="h-3.5 w-3.5 text-ctump-700" />
+                  Đến ngày <span className="text-rose-600">*</span>
+                </label>
+                <input
+                  type="date"
+                  {...form.register("org_date_to")}
+                  className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm focus:border-ctump-700 focus:outline-none focus:ring-2 focus:ring-ctump-100"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  Học phần mặc định <span className="text-rose-600">*</span>
+                </label>
+                <select
+                  value={watchedSubjectId}
+                  onChange={(e) => handleSubjectChange(e.target.value)}
+                  className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm focus:border-ctump-700 focus:outline-none focus:ring-2 focus:ring-ctump-100"
+                >
+                  {PREVIEW_SUBJECTS.map((subj) => (
+                    <option key={subj.subject_id} value={subj.subject_id}>
+                      {subj.subject_code} – {subj.subject_name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* PHẦN C – Chi tiết lớp học */}
+        {/* PHẦN C – Bảng chiết tính chi tiết chuẩn cột file Excel */}
         <Card>
           <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
             <div>
               <CardTitle className="flex items-center gap-2 text-ctump-900">
-                <Table2 className="h-4 w-4 text-ctump-700" />
-                Phần C – Chi tiết lớp học & Bảng chiết tính
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-ctump-50 text-ctump-700">
+                  <Table2 className="h-4 w-4" />
+                </span>
+                Phần C – Bảng chiết tính chi tiết ({selectedRateObj.short_label})
               </CardTitle>
               <CardDescription>
-                Cho phép thêm nhiều lớp học trong cùng một hồ sơ. Công thức: Thành tiền = Số bài × Định mức.
+                Cột dữ liệu khớp 100% file Excel CTUMP. Công thức: <strong>Thành tiền = Số lượng SV × Định mức × Hệ số</strong>.
               </CardDescription>
             </div>
-            <Button type="button" size="sm" variant="secondary" onClick={handleAddRow}>
+            <Button type="button" size="sm" variant="primary" onClick={handleAddRow}>
               <Plus className="h-4 w-4" />
               Thêm dòng lớp học
             </Button>
@@ -359,97 +554,119 @@ export default function NewKttxRequestPage() {
               <table className="admin-table w-full text-left text-sm">
                 <thead>
                   <tr>
-                    <th className="w-12 px-3 py-3 text-center">STT</th>
-                    <th className="min-w-[180px] px-3 py-3">Lớp học</th>
-                    <th className="w-28 px-3 py-3">Mã lớp</th>
-                    <th className="min-w-[220px] px-3 py-3">Nội dung công việc</th>
-                    <th className="w-28 px-3 py-3 text-right">Số bài</th>
-                    <th className="w-36 px-3 py-3 text-right">Định mức (đồng)</th>
-                    <th className="w-36 px-3 py-3 text-right">Thành tiền</th>
-                    <th className="w-14 px-3 py-3 text-center">Xóa</th>
+                    <th className="w-10 px-2.5 py-3 text-center">STT</th>
+                    <th className="min-w-[165px] px-2.5 py-3">Tên học phần</th>
+                    <th className="w-24 px-2.5 py-3">Mã HP</th>
+                    <th className="min-w-[175px] px-2.5 py-3">Lớp học</th>
+                    <th className="w-24 px-2.5 py-3 text-right">SL SV</th>
+                    <th className="w-32 px-2.5 py-3 text-right">Định mức (đ)</th>
+                    <th className="w-36 px-2.5 py-3 text-center">Hệ số / Ấn Độ</th>
+                    <th className="w-36 px-2.5 py-3 text-right">Thành tiền</th>
+                    <th className="min-w-[155px] px-2.5 py-3">Ghi chú</th>
+                    <th className="w-12 px-2 py-3 text-center">Xóa</th>
                   </tr>
                 </thead>
                 <tbody>
                   {fields.map((field, index) => {
                     const row = watchedDetails[index];
+                    const coeff = Number(row?.coefficient) || 1;
                     const rowAmount =
                       (Number(row?.number_of_papers) || 0) *
-                      (Number(row?.payment_rate) || 0);
+                      (Number(row?.payment_rate) || 0) *
+                      coeff;
                     const rowErr = form.formState.errors.details?.[index];
 
                     return (
                       <tr key={field.id} className="align-top">
-                        <td className="px-3 py-3 text-center font-medium text-slate-500">
+                        <td className="px-2.5 py-3 text-center font-semibold text-slate-500">
                           {index + 1}
                         </td>
-                        <td className="px-3 py-2.5">
+                        <td className="px-2.5 py-2.5">
+                          <input
+                            type="text"
+                            {...form.register(`details.${index}.subject_name`)}
+                            className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-sm focus:border-ctump-700 focus:outline-none"
+                          />
+                        </td>
+                        <td className="px-2.5 py-2.5">
+                          <input
+                            type="text"
+                            {...form.register(`details.${index}.subject_code`)}
+                            className="h-9 w-full rounded-lg border border-slate-300 bg-slate-50 px-2 font-mono text-xs font-semibold text-slate-800 focus:border-ctump-700 focus:outline-none"
+                          />
+                        </td>
+                        <td className="px-2.5 py-2.5">
                           <select
                             value={row?.class_id ?? ""}
                             onChange={(e) => handleClassSelect(index, e.target.value)}
-                            className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-sm focus:border-ctump-700 focus:outline-none"
+                            className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm focus:border-ctump-700 focus:outline-none"
                           >
-                            {availableClasses.map((cls) => (
+                            {PREVIEW_CLASSES.map((cls) => (
                               <option key={cls.class_id} value={cls.class_id}>
-                                {cls.class_name}
+                                {cls.class_code} – {cls.class_name}
                               </option>
                             ))}
                           </select>
                         </td>
-                        <td className="px-3 py-2.5">
-                          <input
-                            type="text"
-                            readOnly
-                            {...form.register(`details.${index}.class_code`)}
-                            className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 font-mono text-xs font-semibold text-slate-700"
-                          />
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <input
-                            type="text"
-                            {...form.register(`details.${index}.work_description`)}
-                            className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-sm focus:border-ctump-700 focus:outline-none"
-                          />
-                          {rowErr?.work_description ? (
-                            <p className="mt-1 text-xs text-rose-600">
-                              {rowErr.work_description.message}
-                            </p>
-                          ) : null}
-                        </td>
-                        <td className="px-3 py-2.5">
+                        <td className="px-2.5 py-2.5">
                           <input
                             type="number"
                             min={1}
                             {...form.register(`details.${index}.number_of_papers`, {
                               valueAsNumber: true,
                             })}
-                            className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-right text-sm font-medium focus:border-ctump-700 focus:outline-none"
+                            className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-right text-sm font-semibold focus:border-ctump-700 focus:outline-none"
                           />
                           {rowErr?.number_of_papers ? (
-                            <p className="mt-1 text-right text-xs text-rose-600">
+                            <p className="mt-1 text-right text-[11px] text-rose-600">
                               {rowErr.number_of_papers.message}
                             </p>
                           ) : null}
                         </td>
-                        <td className="px-3 py-2.5">
+                        <td className="px-2.5 py-2.5">
                           <input
                             type="number"
-                            readOnly
+                            min={1000}
+                            step={1000}
                             {...form.register(`details.${index}.payment_rate`, {
                               valueAsNumber: true,
                             })}
-                            className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-right text-sm text-slate-700"
-                            title="Định mức được quản trị viên cấu hình theo quyết định phê duyệt"
+                            className="h-9 w-full rounded-lg border border-ctump-200 bg-ctump-50/40 px-2 text-right font-mono text-sm font-semibold text-ctump-900 focus:border-ctump-700 focus:bg-white focus:outline-none"
+                            title="Có thể nhập trực tiếp định mức khác nếu có thay đổi"
                           />
                         </td>
-                        <td className="px-3 py-3 text-right font-semibold text-ctump-900">
+                        <td className="px-2.5 py-2.5 text-center">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleIndianClass(index)}
+                            className={`inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-bold transition-all cursor-pointer ${
+                              row?.is_indian_class
+                                ? "border-amber-400 bg-amber-100 text-amber-900 shadow-2xs"
+                                : "border-slate-200 bg-slate-50 text-slate-600 hover:border-amber-300 hover:bg-amber-50/60"
+                            }`}
+                            title="Bật để áp dụng Hệ số 2 cho Lớp Ấn Độ"
+                          >
+                            <Globe2 className="h-3.5 w-3.5" />
+                            {row?.is_indian_class ? "Ấn Độ (×2)" : "Thường (×1)"}
+                          </button>
+                        </td>
+                        <td className="px-2.5 py-3 text-right font-bold text-ctump-900">
                           {formatVnd(rowAmount)}
                         </td>
-                        <td className="px-3 py-2.5 text-center">
+                        <td className="px-2.5 py-2.5">
+                          <input
+                            type="text"
+                            {...form.register(`details.${index}.notes`)}
+                            placeholder="Ghi chú..."
+                            className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs focus:border-ctump-700 focus:outline-none"
+                          />
+                        </td>
+                        <td className="px-2 py-2.5 text-center">
                           <button
                             type="button"
                             disabled={fields.length <= 1}
                             onClick={() => remove(index)}
-                            className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30 cursor-pointer"
+                            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30 cursor-pointer"
                             title="Xóa dòng này"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -474,11 +691,13 @@ export default function NewKttxRequestPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-ctump-900">
-              <Landmark className="h-4 w-4 text-ctump-700" />
-              Phần D – Thông tin thanh toán & Ngân hàng
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-ctump-50 text-ctump-700">
+                <Landmark className="h-4 w-4" />
+              </span>
+              Phần D – Thông tin thanh toán &amp; Ngân hàng (Mẫu C18-HD)
             </CardTitle>
             <CardDescription>
-              Chọn loại đề nghị thanh toán và đối chiếu thông tin tài khoản nhận tiền cho Mẫu 01-HD.
+              Chọn loại đề nghị (Tạm ứng / Thanh toán / Hoàn tạm ứng) và đối chiếu tài khoản nhận tiền.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -489,7 +708,7 @@ export default function NewKttxRequestPage() {
                 </label>
                 <select
                   {...form.register("payment_type")}
-                  className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm focus:border-ctump-700 focus:outline-none focus:ring-2 focus:ring-ctump-100"
+                  className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm focus:border-ctump-700 focus:outline-none focus:ring-2 focus:ring-ctump-100"
                 >
                   <option value="THANH_TOAN">Thanh toán</option>
                   <option value="TAM_UNG">Tạm ứng</option>
@@ -499,25 +718,25 @@ export default function NewKttxRequestPage() {
 
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                  Số tiền đã tạm ứng (đồng)
+                  Đã tạm ứng (nếu có – đồng)
                 </label>
                 <input
                   type="number"
                   min={0}
                   {...form.register("advance_amount", { valueAsNumber: true })}
-                  className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-right text-sm focus:border-ctump-700 focus:outline-none focus:ring-2 focus:ring-ctump-100"
+                  className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-right text-sm focus:border-ctump-700 focus:outline-none focus:ring-2 focus:ring-ctump-100"
                 />
               </div>
 
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                  Số tiền hoàn ứng (đồng)
+                  Hoàn tạm ứng (nếu có – đồng)
                 </label>
                 <input
                   type="number"
                   min={0}
                   {...form.register("refund_amount", { valueAsNumber: true })}
-                  className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-right text-sm focus:border-ctump-700 focus:outline-none focus:ring-2 focus:ring-ctump-100"
+                  className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-right text-sm focus:border-ctump-700 focus:outline-none focus:ring-2 focus:ring-ctump-100"
                 />
               </div>
             </div>
@@ -525,7 +744,7 @@ export default function NewKttxRequestPage() {
             <div className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm sm:grid-cols-3">
               <div>
                 <p className="text-xs text-slate-500">Tên tài khoản nhận tiền</p>
-                <p className="mt-0.5 font-semibold text-slate-900">
+                <p className="mt-0.5 font-bold text-slate-900">
                   {lecturer.bank_account_name}
                 </p>
               </div>
@@ -536,7 +755,7 @@ export default function NewKttxRequestPage() {
                 </p>
               </div>
               <div>
-                <p className="text-xs text-slate-500">Ngân hàng</p>
+                <p className="text-xs text-slate-500">Chi nhánh ngân hàng</p>
                 <p className="mt-0.5 font-medium text-slate-800">
                   {lecturer.bank_name}
                 </p>
@@ -546,31 +765,40 @@ export default function NewKttxRequestPage() {
         </Card>
 
         {/* PHẦN E – Tổng hợp & Gửi hồ sơ */}
-        <Card className="border-ctump-200 bg-ctump-50/40">
+        <Card className="border-ctump-200 bg-gradient-to-br from-ctump-50/80 to-white">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-ctump-900">
-              <Calculator className="h-4 w-4 text-ctump-700" />
-              Phần E – Tổng hợp số tiền đề nghị thanh toán
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-ctump-800 text-white">
+                <Calculator className="h-4 w-4" />
+              </span>
+              Phần E – Tổng hợp kinh phí đề nghị thanh toán
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className="rounded-xl border border-ctump-100 bg-white p-4">
-                <p className="text-xs font-medium text-slate-500">Tổng số lớp / dòng chi tiết</p>
+              <div className="rounded-xl border border-ctump-100 bg-white p-4 shadow-2xs">
+                <p className="text-xs font-medium text-slate-500">
+                  Tổng số lớp / Sinh viên
+                </p>
                 <p className="mt-1 text-xl font-bold text-slate-900">
-                  {fields.length} dòng ({totalPapers} bài)
+                  {fields.length} dòng • {totalPapers} SV
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  {watchedDetails.filter((d) => d.is_indian_class).length > 0
+                    ? `Có ${watchedDetails.filter((d) => d.is_indian_class).length} dòng Lớp Ấn Độ (×2)`
+                    : "Hệ số 1 tiêu chuẩn"}
                 </p>
               </div>
-              <div className="rounded-xl border border-ctump-100 bg-white p-4 sm:col-span-2">
-                <p className="text-xs font-medium text-slate-500">
-                  Tổng tiền đề nghị ({PAYMENT_CATEGORY_LABELS[watchedPaymentType]})
+              <div className="rounded-xl border border-ctump-200 bg-white p-4 shadow-2xs sm:col-span-2">
+                <p className="text-xs font-semibold text-slate-500">
+                  Tổng tiền đề nghị ({PAYMENT_CATEGORY_LABELS[watchedPaymentType]} – {selectedRateObj.short_label})
                 </p>
-                <p className="mt-1 text-2xl font-bold text-ctump-800">
+                <p className="mt-1 text-2xl font-extrabold text-ctump-800">
                   {formatVnd(totalAmount)}
                 </p>
                 <p className="mt-1 text-sm text-slate-700">
-                  <strong>Bằng chữ:</strong>{" "}
-                  <span className="italic">{amountInWords || "—"}</span>
+                  <strong>Viết bằng chữ:</strong>{" "}
+                  <span className="italic font-medium">{amountInWords || "—"}</span>
                 </p>
               </div>
             </div>
@@ -578,7 +806,7 @@ export default function NewKttxRequestPage() {
             <div className="flex flex-wrap items-center justify-end gap-3 border-t border-ctump-100 pt-4">
               <Button type="button" variant="outline" onClick={handleSaveDraft}>
                 <Save className="h-4 w-4" />
-                Lưu nháp
+                Lưu bản nháp
               </Button>
               <Button
                 type="button"
@@ -586,11 +814,12 @@ export default function NewKttxRequestPage() {
                 onClick={() => setPreviewOpen(true)}
               >
                 <Eye className="h-4 w-4" />
-                Xem trước hồ sơ
+                Xem trước biểu mẫu
               </Button>
               <Button
                 type="button"
                 variant="primary"
+                size="lg"
                 onClick={handleRequestSubmitModal}
               >
                 <Send className="h-4 w-4" />
@@ -601,13 +830,13 @@ export default function NewKttxRequestPage() {
         </Card>
       </form>
 
-      {/* Modal Xem trước tổng hợp */}
+      {/* Modal Xem trước tổng hợp theo chuẩn Excel */}
       <Modal
         open={previewOpen}
         onClose={() => setPreviewOpen(false)}
         size="lg"
-        title="Xem trước dữ liệu kết xuất 3 biểu mẫu"
-        description="Kiểm tra tính chính xác của số bài, định mức, thành tiền và số tiền bằng chữ trước khi gửi duyệt."
+        title="Xem trước dữ liệu kết xuất bộ biểu mẫu CTUMP"
+        description="Kiểm tra số liệu trước khi gửi Trưởng Bộ môn & Phòng Đào tạo Đại học xác nhận."
         footer={
           <Button variant="primary" onClick={() => setPreviewOpen(false)}>
             Đóng xem trước
@@ -615,36 +844,53 @@ export default function NewKttxRequestPage() {
         }
       >
         <div className="space-y-4 text-sm">
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-            <p className="text-xs font-semibold text-ctump-800 uppercase">
-              Bản tóm tắt đồng bộ cho Mẫu 01-HD, C02-HD & Bảng chiết tính KTTX
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <p className="text-center text-xs font-bold text-ctump-900 uppercase">
+              {selectedRateObj.sheet_title}
             </p>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <p><span className="text-slate-500">Họ tên:</span> <strong>{lecturer.full_name}</strong></p>
-              <p><span className="text-slate-500">Đơn vị:</span> <strong>{lecturer.department_name} – {lecturer.faculty_name}</strong></p>
-              <p><span className="text-slate-500">Môn học:</span> <strong>{selectedSubject?.subject_name ?? "—"}</strong></p>
-              <p><span className="text-slate-500">Thời gian:</span> <strong>{watchedAcademicYear} • {SEMESTER_LABELS[watchedSemester]} • T.{watchedMonth}</strong></p>
-              <p><span className="text-slate-500">Tổng số bài:</span> <strong>{totalPapers} bài</strong></p>
-              <p><span className="text-slate-500">Tổng tiền:</span> <strong className="text-ctump-800">{formatVnd(totalAmount)}</strong></p>
+            <p className="mt-1 text-center text-xs text-slate-600">
+              {SEMESTER_LABELS[watchedSemester]} – Năm học {watchedAcademicYear} • Tổ chức từ{" "}
+              {formatDateVn(watchedOrgFrom)} đến {formatDateVn(watchedOrgTo)}
+            </p>
+
+            <div className="mt-4 grid grid-cols-2 gap-2 border-t border-slate-200 pt-3">
+              <p>
+                <span className="text-slate-500">Họ tên:</span>{" "}
+                <strong>{lecturer.full_name}</strong>
+              </p>
+              <p>
+                <span className="text-slate-500">Đơn vị:</span>{" "}
+                <strong>{lecturer.department_name} – {lecturer.faculty_name}</strong>
+              </p>
+              <p>
+                <span className="text-slate-500">Tổng số SV:</span>{" "}
+                <strong>{totalPapers} sinh viên</strong>
+              </p>
+              <p>
+                <span className="text-slate-500">Tổng kinh phí:</span>{" "}
+                <strong className="text-ctump-800">{formatVnd(totalAmount)}</strong>
+              </p>
             </div>
             <p className="mt-2 border-t border-slate-200 pt-2">
               <span className="text-slate-500">Bằng chữ:</span>{" "}
-              <em className="font-medium text-slate-900">{amountInWords}</em>
+              <em className="font-semibold text-slate-900">{amountInWords}</em>
             </p>
           </div>
-
           <p className="text-xs text-slate-500">
-            Lưu ý: Bộ 3 file Word (.docx) và PDF chính thức theo đúng khuôn mẫu gốc của Trường chỉ được phép kết xuất sau khi cả <strong>Trưởng Bộ môn</strong> và <strong>Phòng Đào tạo</strong> hoàn tất xác nhận.
+            Bộ chứng từ đầy đủ gồm: <strong>Giấy đề nghị chi tiền</strong>,{" "}
+            <strong>Bảng kê chứng từ chi tiền</strong>,{" "}
+            <strong>Mẫu số C18-HD</strong> và{" "}
+            <strong>Bảng chiết tính + Danh sách cán bộ ký nhận</strong> — chỉ mở khóa tải sau khi đủ xác nhận 2 cấp.
           </p>
         </div>
       </Modal>
 
-      {/* Hộp thoại xác nhận trước khi gửi Trưởng Bộ môn */}
+      {/* Hộp thoại xác nhận trước khi gửi */}
       <Modal
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
         title="Xác nhận gửi hồ sơ tới Trưởng Bộ môn?"
-        description="Sau khi gửi, hồ sơ sẽ chuyển sang trạng thái chờ Trưởng Bộ môn xác nhận và tạm khóa chỉnh sửa cho đến khi có phản hồi."
+        description="Sau khi gửi, hồ sơ sẽ chuyển sang trạng thái chờ Trưởng Bộ môn xác nhận."
         footer={
           <>
             <Button variant="outline" onClick={() => setConfirmOpen(false)}>
@@ -658,15 +904,25 @@ export default function NewKttxRequestPage() {
         }
       >
         <div className="space-y-3 text-sm text-slate-700">
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 space-y-1.5">
-            <p><strong>Môn học:</strong> {selectedSubject?.subject_name ?? "—"} ({watchedExamAttempt})</p>
-            <p><strong>Số dòng chi tiết:</strong> {fields.length} lớp • <strong>Tổng số bài:</strong> {totalPapers} bài</p>
-            <p><strong>Tổng số tiền đề nghị:</strong> <span className="font-bold text-ctump-800">{formatVnd(totalAmount)}</span></p>
-            <p><strong>Bằng chữ:</strong> <span className="italic">{amountInWords}</span></p>
+          <div className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <p>
+              <strong>Loại hình:</strong> {selectedRateObj.work_type}
+            </p>
+            <p>
+              <strong>Thời gian:</strong> {SEMESTER_LABELS[watchedSemester]} • Năm học {watchedAcademicYear} ({formatDateVn(watchedOrgFrom)} → {formatDateVn(watchedOrgTo)})
+            </p>
+            <p>
+              <strong>Số dòng chi tiết:</strong> {fields.length} lớp •{" "}
+              <strong>Tổng SL SV:</strong> {totalPapers} SV
+            </p>
+            <p>
+              <strong>Tổng tiền đề nghị:</strong>{" "}
+              <span className="font-bold text-ctump-800">{formatVnd(totalAmount)}</span>
+            </p>
+            <p>
+              <strong>Bằng chữ:</strong> <span className="italic">{amountInWords}</span>
+            </p>
           </div>
-          <p className="text-xs text-slate-500">
-            Bằng việc xác nhận gửi, bạn cam kết số lượng bài chấm và thông tin kê khai là chính xác theo thực tế giảng dạy và chấm điểm.
-          </p>
         </div>
       </Modal>
     </AppShell>
