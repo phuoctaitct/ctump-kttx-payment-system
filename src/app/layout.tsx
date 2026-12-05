@@ -10,9 +10,14 @@ const beVietnamPro = Be_Vietnam_Pro({
 });
 
 export const metadata: Metadata = {
-  title: "CTUMP – Hệ thống Quản lý Hồ sơ Thanh toán Tiền chấm KTTX",
+  title: "CTUMP – Hệ thống Quản lý Thanh toán Chấm KTTX và TH",
   description:
-    "Hệ thống kê khai, kiểm tra, xác nhận và kết xuất hồ sơ thanh toán tiền chấm kiểm tra thường xuyên – Trường Đại học Y Dược Cần Thơ.",
+    "Hệ thống kê khai, kiểm tra, xác nhận và kết xuất hồ sơ thanh toán tiền chấm kiểm tra thường xuyên (KTTX) và chấm thi Thực hành (TH) – Trường Đại học Y Dược Cần Thơ.",
+  icons: {
+    icon: "/ctump-logo.png",
+    shortcut: "/ctump-logo.png",
+    apple: "/ctump-logo.png",
+  },
 };
 
 export default function RootLayout({
@@ -22,7 +27,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="vi" className={beVietnamPro.variable}>
-      <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
+      <body className="min-h-screen bg-[#f4f7fb] text-slate-900 antialiased">
         {children}
       </body>
     </html>
