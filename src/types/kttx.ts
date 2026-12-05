@@ -18,6 +18,12 @@ export type RequestStatus =
 
 export type PaymentCategory = "THANH_TOAN" | "TAM_UNG" | "HOAN_TAM_UNG";
 
+export type RateCategoryCode =
+  | "KTTX"
+  | "TH_DIEU_KIEN"
+  | "TH_COT_DIEM_RIENG"
+  | "OSCE";
+
 export interface Lecturer {
   lecturer_id: string;
   google_sub: string;
@@ -63,12 +69,16 @@ export interface ClassItem {
   academic_year: string;
   semester: string;
   training_program: string;
+  is_indian_class?: boolean;
   is_active: boolean;
 }
 
 export interface PaymentRate {
   rate_id: string;
+  category_code: RateCategoryCode;
+  short_label: string;
   work_type: string;
+  sheet_title: string;
   payment_rate: number;
   effective_from: string;
   effective_to: string;
@@ -79,12 +89,16 @@ export interface PaymentRate {
 export interface RequestDetail {
   detail_id: string;
   request_id: string;
+  subject_code: string;
+  subject_name: string;
   class_id: string;
   class_code: string;
   class_name: string;
   work_description: string;
   number_of_papers: number;
   payment_rate: number;
+  is_indian_class: boolean;
+  coefficient: number;
   amount: number;
   notes: string;
 }
@@ -123,10 +137,14 @@ export interface KttxRequest {
   employee_code: string;
   academic_year: string;
   semester: string;
+  org_date_from: string;
+  org_date_to: string;
   month: string;
+  rate_category: RateCategoryCode;
   work_type: string;
   payment_type: PaymentCategory;
   subject_id: string;
+  subject_code_snapshot: string;
   subject_name_snapshot: string;
   exam_attempt: string;
   department_id: string;
