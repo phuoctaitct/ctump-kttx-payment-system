@@ -1,4 +1,9 @@
-import type { PaymentCategory, RequestStatus, UserRole } from "@/types/kttx";
+import type {
+  PaymentCategory,
+  RateCategoryCode,
+  RequestStatus,
+  UserRole,
+} from "@/types/kttx";
 
 export const STATUS_META: Record<
   RequestStatus,
@@ -85,7 +90,7 @@ export const STATUS_META: Record<
 export const ROLE_LABELS: Record<UserRole, string> = {
   LECTURER: "Giảng viên",
   HEAD_DEPARTMENT: "Trưởng Bộ môn",
-  TRAINING_DEPARTMENT: "Phòng Đào tạo",
+  TRAINING_DEPARTMENT: "Phòng Đào tạo Đại học",
   ADMIN: "Quản trị hệ thống",
 };
 
@@ -98,13 +103,35 @@ export const PAYMENT_CATEGORY_LABELS: Record<PaymentCategory, string> = {
 export const SEMESTER_LABELS: Record<string, string> = {
   HK1: "Học kỳ I",
   HK2: "Học kỳ II",
-  HK_HE: "Học kỳ Hè",
+  HK3: "HK III",
+};
+
+export const RATE_CATEGORY_BADGES: Record<
+  RateCategoryCode,
+  { label: string; className: string }
+> = {
+  KTTX: {
+    label: "KTTX (5.000đ)",
+    className: "bg-sky-50 text-sky-800 border-sky-200",
+  },
+  TH_DIEU_KIEN: {
+    label: "TH điều kiện / TTCĐ (20.000đ)",
+    className: "bg-violet-50 text-violet-800 border-violet-200",
+  },
+  TH_COT_DIEM_RIENG: {
+    label: "TH cột điểm riêng (25.000đ)",
+    className: "bg-indigo-50 text-indigo-800 border-indigo-200",
+  },
+  OSCE: {
+    label: "Thực hành OSCE (43.000đ)",
+    className: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  },
 };
 
 export const WORKFLOW_STEPS = [
   { key: "DRAFT", label: "Giảng viên kê khai" },
   { key: "HEAD_DEPARTMENT_REVIEW", label: "Trưởng Bộ môn xác nhận" },
-  { key: "TRAINING_DEPARTMENT_REVIEW", label: "Phòng Đào tạo kiểm tra" },
+  { key: "TRAINING_DEPARTMENT_REVIEW", label: "Phòng Đào tạo ĐH duyệt" },
   { key: "COMPLETED", label: "Hoàn tất xác nhận" },
-  { key: "GENERATED", label: "Kết xuất 3 biểu mẫu" },
+  { key: "GENERATED", label: "Kết xuất bộ biểu mẫu" },
 ];
