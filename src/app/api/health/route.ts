@@ -17,7 +17,7 @@ export async function GET() {
   };
 
   return NextResponse.json({
-    service: "CTUMP – KTTX Payment Management System",
+    service: "CTUMP – Hệ thống Quản lý Thanh toán Chấm KTTX và TH",
     stage: "STAGE_1_UI_PROTOTYPE",
     status: "ok",
     integrations,
