@@ -9,6 +9,7 @@ import {
   XCircle,
   ClipboardCheck,
   FileDown,
+  Globe2,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
@@ -21,11 +22,10 @@ import {
 } from "@/components/kttx/approval-action-modal";
 import { PREVIEW_DEPARTMENTS, PREVIEW_REQUESTS } from "@/lib/preview-data";
 import { formatVnd } from "@/lib/utils";
-import { SEMESTER_LABELS } from "@/lib/workflow";
+import { RATE_CATEGORY_BADGES, SEMESTER_LABELS } from "@/lib/workflow";
 import type { KttxRequest } from "@/types/kttx";
 
 export default function TrainingDepartmentApprovalPage() {
-  // Chỉ hiển thị hồ sơ đã được Trưởng Bộ môn xác nhận (bắt buộc đúng quy trình)
   const [requests, setRequests] = React.useState<KttxRequest[]>(() =>
     PREVIEW_REQUESTS.filter(
       (r) =>
@@ -99,7 +99,7 @@ export default function TrainingDepartmentApprovalPage() {
                       : "REJECTED",
                   comment:
                     comment ||
-                    "Phòng Đào tạo đã kiểm tra lớp, số bài, định mức và phép tính hợp lệ.",
+                    "Phòng Đào tạo Đại học đã kiểm tra học phần, số lượng SV, định mức và hệ số hợp lệ.",
                   approved_at: new Date().toISOString(),
                   request_version: item.version,
                 },
@@ -111,7 +111,7 @@ export default function TrainingDepartmentApprovalPage() {
 
     setFeedback(
       action === "APPROVE"
-        ? `[Xem trước Giai đoạn 1] Phòng Đào tạo đã xác nhận hoàn tất ${target.request_code}. Ở Giai đoạn 6, hệ thống sẽ tự động kết xuất 3 file DOCX + PDF lưu Google Drive và gửi thông báo cho giảng viên.`
+        ? `[Xem trước Giai đoạn 1] Phòng Đào tạo Đại học đã xác nhận hoàn tất ${target.request_code} và mở khóa kết xuất bộ biểu mẫu.`
         : `[Xem trước Giai đoạn 1] Đã xử lý yêu cầu đối với ${target.request_code} và lưu lịch sử kiểm tra.`
     );
     setActionModal(null);
@@ -120,32 +120,34 @@ export default function TrainingDepartmentApprovalPage() {
   return (
     <AppShell
       activePortal="TRAINING_DEPARTMENT"
-      pageTitle="Kiểm tra & Xác nhận – Phòng Đào tạo"
-      pageSubtitle="Chỉ hiển thị hồ sơ đã được Trưởng Bộ môn xác nhận • Kiểm tra lớp, môn, số bài, lần thi, định mức và phép tính"
+      pageTitle="Kiểm tra & Duyệt KTTX & TH – Phòng Đào tạo ĐH"
+      pageSubtitle="Chỉ hiển thị hồ sơ Trưởng Bộ môn đã xác nhận • Đối chiếu lớp, học phần, SL SV, định mức và hệ số Lớp Ấn Độ ×2"
     >
       <div className="space-y-5">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {[
             {
-              title: "1. Đối chiếu lớp, môn học & lần thi",
-              desc: "Xác minh khớp lịch giảng dạy, sĩ số lớp học phần và đợt kiểm tra thường xuyên.",
+              title: "1. Đối chiếu lớp, mã học phần & thời gian",
+              desc: "Xác minh khớp lịch thi/chấm, sĩ số sinh viên dự kiểm tra KTTX / Thực hành / OSCE.",
             },
             {
-              title: "2. Kiểm tra số bài & định mức chi",
-              desc: "Đối chiếu định mức đang hiệu lực theo Quyết định do Quản trị viên cấu hình.",
+              title: "2. Kiểm tra định mức & hệ số Ấn Độ ×2",
+              desc: "Đối chiếu đúng mức 5.000đ / 20.000đ / 25.000đ / 43.000đ (hoặc mức điều chỉnh) và hệ số lớp.",
             },
             {
-              title: "3. Xác nhận & Kích hoạt kết xuất",
-              desc: "Chỉ sau khi Phòng Đào tạo xác nhận mới mở khóa kết xuất bộ 3 biểu mẫu Word/PDF.",
+              title: "3. Xác nhận & Kết xuất bộ chứng từ",
+              desc: "Mở khóa kết xuất Giấy đề nghị, Bảng kê, Mẫu C18-HD và Bảng chiết tính sau khi duyệt.",
             },
           ].map((tip) => (
             <div
               key={tip.title}
-              className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-3.5 text-xs"
+              className="flex items-start gap-2.5 rounded-2xl border border-slate-200 bg-white p-4 text-xs shadow-2xs"
             >
-              <ClipboardCheck className="mt-0.5 h-4 w-4 shrink-0 text-ctump-700" />
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ctump-50 text-ctump-700">
+                <ClipboardCheck className="h-4 w-4" />
+              </span>
               <div>
-                <p className="font-semibold text-slate-900">{tip.title}</p>
+                <p className="font-bold text-slate-900">{tip.title}</p>
                 <p className="mt-0.5 text-slate-600">{tip.desc}</p>
               </div>
             </div>
@@ -158,7 +160,6 @@ export default function TrainingDepartmentApprovalPage() {
           </div>
         ) : null}
 
-        {/* Bộ lọc */}
         <Card>
           <CardContent className="grid grid-cols-1 gap-3 p-4 md:grid-cols-3">
             <div className="relative md:col-span-2">
@@ -167,15 +168,15 @@ export default function TrainingDepartmentApprovalPage() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Tìm mã hồ sơ, giảng viên, môn học..."
-                className="h-10 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm focus:border-ctump-700 focus:outline-none"
+                placeholder="Tìm mã hồ sơ, giảng viên, học phần..."
+                className="h-10 w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-sm focus:border-ctump-700 focus:outline-none"
               />
             </div>
 
             <select
               value={departmentFilter}
               onChange={(e) => setDepartmentFilter(e.target.value)}
-              className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm"
+              className="h-10 rounded-xl border border-slate-300 bg-white px-3 text-sm"
             >
               <option value="ALL">Tất cả Bộ môn</option>
               {PREVIEW_DEPARTMENTS.map((dept) => (
@@ -187,7 +188,6 @@ export default function TrainingDepartmentApprovalPage() {
           </CardContent>
         </Card>
 
-        {/* Bảng duyệt Phòng Đào tạo */}
         <Card>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
@@ -196,9 +196,9 @@ export default function TrainingDepartmentApprovalPage() {
                   <tr>
                     <th className="px-4 py-3">Mã hồ sơ</th>
                     <th className="px-4 py-3">Giảng viên / Bộ môn</th>
-                    <th className="px-4 py-3">Môn học / Lớp</th>
+                    <th className="px-4 py-3">Loại hình / Học phần</th>
                     <th className="px-4 py-3">Năm học / HK</th>
-                    <th className="px-4 py-3 text-right">Số bài</th>
+                    <th className="px-4 py-3 text-right">SL SV</th>
                     <th className="px-4 py-3 text-right">Tổng tiền</th>
                     <th className="px-4 py-3">Trạng thái</th>
                     <th className="px-4 py-3 text-right">Thao tác</th>
@@ -209,23 +209,36 @@ export default function TrainingDepartmentApprovalPage() {
                     const canApprove =
                       req.status === "HEAD_DEPARTMENT_APPROVED" ||
                       req.status === "TRAINING_DEPARTMENT_REVIEW";
+                    const rateBadge = RATE_CATEGORY_BADGES[req.rate_category];
+                    const hasIndian = req.details.some((d) => d.is_indian_class);
+
                     return (
-                      <tr key={req.request_id} className="hover:bg-slate-50/70">
-                        <td className="px-4 py-3.5 font-mono text-xs font-semibold text-ctump-800">
+                      <tr key={req.request_id}>
+                        <td className="px-4 py-3.5 font-mono text-xs font-bold text-ctump-800">
                           {req.request_code}
                         </td>
                         <td className="px-4 py-3.5">
-                          <p className="font-medium text-slate-900">{req.lecturer_name}</p>
+                          <p className="font-semibold text-slate-900">{req.lecturer_name}</p>
                           <p className="text-xs text-slate-500">
                             {req.department_name_snapshot}
                           </p>
                         </td>
                         <td className="px-4 py-3.5">
-                          <p className="font-medium text-slate-900">
-                            {req.subject_name_snapshot} ({req.exam_attempt})
-                          </p>
-                          <p className="text-xs text-slate-500">
-                            {req.details.map((d) => d.class_code).join(", ")}
+                          <div className="flex flex-wrap items-center gap-1">
+                            <span
+                              className={`inline-flex rounded border px-1.5 py-0.5 text-[11px] font-semibold ${rateBadge.className}`}
+                            >
+                              {rateBadge.label}
+                            </span>
+                            {hasIndian ? (
+                              <span className="inline-flex items-center gap-0.5 rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                                <Globe2 className="h-3 w-3" />
+                                Ấn Độ ×2
+                              </span>
+                            ) : null}
+                          </div>
+                          <p className="mt-1 font-medium text-slate-900">
+                            {req.subject_code_snapshot} – {req.subject_name_snapshot}
                           </p>
                         </td>
                         <td className="px-4 py-3.5 text-slate-700">
@@ -234,10 +247,10 @@ export default function TrainingDepartmentApprovalPage() {
                             {SEMESTER_LABELS[req.semester] ?? req.semester}
                           </p>
                         </td>
-                        <td className="px-4 py-3.5 text-right font-medium">
+                        <td className="px-4 py-3.5 text-right font-semibold">
                           {req.total_papers}
                         </td>
-                        <td className="px-4 py-3.5 text-right font-semibold text-slate-900">
+                        <td className="px-4 py-3.5 text-right font-bold text-ctump-900">
                           {formatVnd(req.total_amount)}
                         </td>
                         <td className="px-4 py-3.5">
@@ -263,7 +276,7 @@ export default function TrainingDepartmentApprovalPage() {
                                   }
                                 >
                                   <CheckCircle2 className="h-3.5 w-3.5" />
-                                  Xác nhận & Kết xuất
+                                  Xác nhận &amp; Kết xuất
                                 </Button>
                                 <Button
                                   size="sm"
@@ -293,7 +306,7 @@ export default function TrainingDepartmentApprovalPage() {
                                 onClick={() => setSelectedDetail(req)}
                               >
                                 <FileDown className="h-3.5 w-3.5" />
-                                Xem bộ 3 mẫu
+                                Xem bộ mẫu
                               </Button>
                             ) : null}
                           </div>
