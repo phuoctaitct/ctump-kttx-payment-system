@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Search, FilePlus2, Eye, Filter } from "lucide-react";
+import { Search, FilePlus2, Eye, Filter, Globe2 } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -11,7 +11,7 @@ import { StatusBadge } from "@/components/kttx/status-badge";
 import { RequestDetailModal } from "@/components/kttx/request-detail-modal";
 import { PREVIEW_LECTURERS, PREVIEW_REQUESTS } from "@/lib/preview-data";
 import { formatDateVn, formatVnd } from "@/lib/utils";
-import { SEMESTER_LABELS } from "@/lib/workflow";
+import { RATE_CATEGORY_BADGES, SEMESTER_LABELS } from "@/lib/workflow";
 import type { KttxRequest } from "@/types/kttx";
 
 function MyRequestsContent() {
@@ -40,7 +40,8 @@ function MyRequestsContent() {
   const filtered = allMine.filter((req) => {
     const matchText =
       req.request_code.toLowerCase().includes(query.toLowerCase()) ||
-      req.subject_name_snapshot.toLowerCase().includes(query.toLowerCase());
+      req.subject_name_snapshot.toLowerCase().includes(query.toLowerCase()) ||
+      req.subject_code_snapshot.toLowerCase().includes(query.toLowerCase());
     const matchStatus =
       statusFilter === "ALL"
         ? true
@@ -64,14 +65,14 @@ function MyRequestsContent() {
           ? "Hồ sơ chờ chỉnh sửa"
           : statusFilter === "COMPLETED"
           ? "Hồ sơ đã hoàn tất"
-          : "Hồ sơ của tôi"
+          : "Hồ sơ KTTX và TH của tôi"
       }
-      pageSubtitle="Quản lý danh sách hồ sơ kê khai tiền chấm KTTX thuộc tài khoản của bạn"
+      pageSubtitle="Quản lý danh sách hồ sơ kê khai thanh toán chấm KTTX và chấm thi Thực hành"
       headerActions={
         <Link href="/requests/new">
           <Button>
             <FilePlus2 className="h-4 w-4" />
-            Tạo hồ sơ KTTX mới
+            Tạo hồ sơ KTTX &amp; TH mới
           </Button>
         </Link>
       }
@@ -85,8 +86,8 @@ function MyRequestsContent() {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Tìm theo mã hồ sơ (KTTX-...) hoặc tên môn học..."
-                className="h-10 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm focus:border-ctump-700 focus:outline-none focus:ring-2 focus:ring-ctump-100"
+                placeholder="Tìm theo mã hồ sơ, mã học phần hoặc tên học phần..."
+                className="h-10 w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-sm focus:border-ctump-700 focus:outline-none focus:ring-2 focus:ring-ctump-100"
               />
             </div>
 
@@ -102,9 +103,9 @@ function MyRequestsContent() {
                   key={tab.key}
                   type="button"
                   onClick={() => setStatusFilter(tab.key)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                  className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
                     statusFilter === tab.key
-                      ? "bg-ctump-800 text-white"
+                      ? "bg-ctump-800 text-white shadow-xs"
                       : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                   }`}
                 >
@@ -122,9 +123,9 @@ function MyRequestsContent() {
                 <thead>
                   <tr>
                     <th className="px-4 py-3">Mã hồ sơ</th>
-                    <th className="px-4 py-3">Môn học & Lớp</th>
-                    <th className="px-4 py-3">Thời gian</th>
-                    <th className="px-4 py-3 text-right">Số bài</th>
+                    <th className="px-4 py-3">Loại hình / Học phần &amp; Lớp</th>
+                    <th className="px-4 py-3">Năm học / HK</th>
+                    <th className="px-4 py-3 text-right">Số lượng SV</th>
                     <th className="px-4 py-3 text-right">Tổng tiền</th>
                     <th className="px-4 py-3">Trạng thái</th>
                     <th className="px-4 py-3 text-right">Thao tác</th>
@@ -141,51 +142,68 @@ function MyRequestsContent() {
                       </td>
                     </tr>
                   ) : (
-                    filtered.map((req) => (
-                      <tr key={req.request_id} className="hover:bg-slate-50/70">
-                        <td className="px-4 py-3.5">
-                          <span className="font-mono text-xs font-semibold text-ctump-800">
-                            {req.request_code}
-                          </span>
-                          <p className="text-[11px] text-slate-400">
-                            Phiên bản v{req.version} • {formatDateVn(req.updated_at)}
-                          </p>
-                        </td>
-                        <td className="px-4 py-3.5">
-                          <p className="font-medium text-slate-900">
-                            {req.subject_name_snapshot}
-                          </p>
-                          <p className="text-xs text-slate-500">
-                            {req.details.map((d) => d.class_code).join(", ")} ({req.exam_attempt})
-                          </p>
-                        </td>
-                        <td className="px-4 py-3.5 text-slate-700">
-                          {req.academic_year}
-                          <p className="text-xs text-slate-500">
-                            {SEMESTER_LABELS[req.semester] ?? req.semester} • T.{req.month}
-                          </p>
-                        </td>
-                        <td className="px-4 py-3.5 text-right font-medium">
-                          {req.total_papers}
-                        </td>
-                        <td className="px-4 py-3.5 text-right font-semibold text-slate-900">
-                          {formatVnd(req.total_amount)}
-                        </td>
-                        <td className="px-4 py-3.5">
-                          <StatusBadge status={req.status} short />
-                        </td>
-                        <td className="px-4 py-3.5 text-right">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setSelectedRequest(req)}
-                          >
-                            <Eye className="h-3.5 w-3.5" />
-                            Xem chi tiết
-                          </Button>
-                        </td>
-                      </tr>
-                    ))
+                    filtered.map((req) => {
+                      const rateBadge = RATE_CATEGORY_BADGES[req.rate_category];
+                      const hasIndian = req.details.some((d) => d.is_indian_class);
+                      return (
+                        <tr key={req.request_id}>
+                          <td className="px-4 py-3.5">
+                            <span className="font-mono text-xs font-bold text-ctump-800">
+                              {req.request_code}
+                            </span>
+                            <p className="text-[11px] text-slate-400">
+                              v{req.version} • {formatDateVn(req.updated_at)}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                className={`inline-flex rounded-md border px-2 py-0.5 text-[11px] font-semibold ${rateBadge.className}`}
+                              >
+                                {rateBadge.label}
+                              </span>
+                              {hasIndian ? (
+                                <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                                  <Globe2 className="h-3 w-3" />
+                                  Ấn Độ ×2
+                                </span>
+                              ) : null}
+                            </div>
+                            <p className="mt-1 font-semibold text-slate-900">
+                              {req.subject_code_snapshot} – {req.subject_name_snapshot}
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              {req.details.map((d) => d.class_code).join(", ")}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3.5 text-slate-700">
+                            <p className="font-medium">{req.academic_year}</p>
+                            <p className="text-xs text-slate-500">
+                              {SEMESTER_LABELS[req.semester] ?? req.semester}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3.5 text-right font-semibold">
+                            {req.total_papers} SV
+                          </td>
+                          <td className="px-4 py-3.5 text-right font-bold text-ctump-900">
+                            {formatVnd(req.total_amount)}
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <StatusBadge status={req.status} short />
+                          </td>
+                          <td className="px-4 py-3.5 text-right">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setSelectedRequest(req)}
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                              Xem chi tiết
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
