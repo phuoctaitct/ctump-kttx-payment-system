@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 export const requestDetailSchema = z.object({
+  subject_code: z.string().min(1, "Mã học phần không được để trống"),
+  subject_name: z.string().min(1, "Tên học phần không được để trống"),
   class_id: z.string().min(1, "Vui lòng chọn lớp học"),
   class_code: z.string().min(1, "Mã lớp không được để trống"),
   class_name: z.string().min(1, "Tên lớp không được để trống"),
@@ -8,13 +10,19 @@ export const requestDetailSchema = z.object({
     .string()
     .min(3, "Vui lòng mô tả ngắn nội dung công việc"),
   number_of_papers: z
-    .number({ invalid_type_error: "Vui lòng nhập số bài hợp lệ" })
-    .int("Số bài phải là số nguyên")
-    .positive("Số bài phải lớn hơn 0")
-    .max(5000, "Số bài vượt ngưỡng kiểm tra hợp lệ"),
+    .number({ invalid_type_error: "Vui lòng nhập số lượng SV hợp lệ" })
+    .int("Số lượng sinh viên phải là số nguyên")
+    .positive("Số lượng sinh viên phải lớn hơn 0")
+    .max(5000, "Số lượng vượt ngưỡng kiểm tra hợp lệ"),
   payment_rate: z
     .number({ invalid_type_error: "Định mức không hợp lệ" })
-    .positive("Định mức phải lớn hơn 0"),
+    .positive("Định mức phải lớn hơn 0")
+    .max(10000000, "Định mức vượt ngưỡng hợp lệ"),
+  is_indian_class: z.boolean(),
+  coefficient: z
+    .number({ invalid_type_error: "Hệ số không hợp lệ" })
+    .positive("Hệ số phải lớn hơn 0")
+    .max(10, "Hệ số không hợp lệ"),
   notes: z.string().max(300),
 });
 
@@ -22,13 +30,19 @@ export const createRequestSchema = z.object({
   academic_year: z
     .string()
     .regex(/^\d{4}-\d{4}$/, "Năm học theo định dạng YYYY-YYYY (VD: 2026-2027)"),
-  semester: z.enum(["HK1", "HK2", "HK_HE"], {
-    errorMap: () => ({ message: "Vui lòng chọn học kỳ hợp lệ" }),
+  semester: z.enum(["HK1", "HK2", "HK3"], {
+    errorMap: () => ({ message: "Vui lòng chọn học kỳ hợp lệ (HK I, HK II, HK III)" }),
   }),
-  month: z.string().min(1, "Vui lòng chọn tháng thực hiện"),
+  org_date_from: z.string().min(1, "Vui lòng chọn ngày bắt đầu tổ chức"),
+  org_date_to: z.string().min(1, "Vui lòng chọn ngày kết thúc tổ chức"),
+  month: z.string().min(1, "Vui lòng nhập tháng thực hiện"),
+  rate_category: z.enum(["KTTX", "TH_DIEU_KIEN", "TH_COT_DIEM_RIENG", "OSCE"]),
+  custom_rate: z
+    .number({ invalid_type_error: "Định mức phải là số hợp lệ" })
+    .positive("Định mức phải lớn hơn 0"),
   work_type: z.string().min(1, "Vui lòng chọn loại công việc"),
-  subject_id: z.string().min(1, "Vui lòng chọn môn học"),
-  exam_attempt: z.string().min(1, "Vui lòng chọn lần thi / đợt kiểm tra"),
+  subject_id: z.string().min(1, "Vui lòng chọn học phần"),
+  exam_attempt: z.string().min(1, "Vui lòng chọn đợt / lần thi"),
   payment_type: z.enum(["THANH_TOAN", "TAM_UNG", "HOAN_TAM_UNG"]),
   advance_amount: z
     .number({ invalid_type_error: "Số tiền tạm ứng không hợp lệ" })
