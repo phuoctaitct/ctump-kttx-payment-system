@@ -19,12 +19,14 @@ export default function ProfilePage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <UserCircle2 className="h-5 w-5 text-ctump-700" />
+            <CardTitle className="flex items-center gap-2 text-ctump-900">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-ctump-50 text-ctump-700">
+                <UserCircle2 className="h-5 w-5" />
+              </span>
               Thông tin công tác
             </CardTitle>
             <CardDescription>
-              Dữ liệu định danh được liên kết với tài khoản Google @ctump.edu.vn
+              Dữ liệu định danh liên kết tài khoản Google @ctump.edu.vn
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
@@ -44,7 +46,7 @@ export default function ProfilePage() {
                 className="flex items-center justify-between border-b border-slate-100 pb-2.5 last:border-0 last:pb-0"
               >
                 <span className="text-slate-500">{item.label}</span>
-                <span className="font-medium text-slate-900">{item.value}</span>
+                <span className="font-semibold text-slate-900">{item.value}</span>
               </div>
             ))}
           </CardContent>
@@ -52,12 +54,14 @@ export default function ProfilePage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Landmark className="h-5 w-5 text-ctump-700" />
-              Thông tin tài khoản ngân hàng
+            <CardTitle className="flex items-center gap-2 text-ctump-900">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-ctump-800 text-white">
+                <Landmark className="h-4 w-4" />
+              </span>
+              Thông tin tài khoản ngân hàng (Mẫu C18-HD)
             </CardTitle>
             <CardDescription>
-              Thông tin này tự động chụp vào hồ sơ khi bạn gửi đề nghị thanh toán.
+              Tự động điền vào Bảng tổng hợp thanh toán chấm KTTX và Thực hành.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
@@ -71,21 +75,20 @@ export default function ProfilePage() {
                 className="flex items-center justify-between border-b border-slate-100 pb-2.5 last:border-0 last:pb-0"
               >
                 <span className="text-slate-500">{item.label}</span>
-                <span className="font-semibold text-slate-900">{item.value}</span>
+                <span className="font-bold text-slate-900">{item.value}</span>
               </div>
             ))}
 
-            <div className="flex items-start gap-2.5 rounded-lg border border-ctump-100 bg-ctump-50 p-3.5 text-xs text-ctump-900">
+            <div className="flex items-start gap-2.5 rounded-xl border border-ctump-100 bg-ctump-50 p-3.5 text-xs text-ctump-900">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-ctump-700" />
               <p>
-                Nếu cần thay đổi thông tin đơn vị công tác hoặc tài khoản ngân
-                hàng, vui lòng liên hệ Quản trị viên để cập nhật đồng bộ trong
-                bảng <code>LECTURERS</code>. Mọi thay đổi đều được ghi nhật ký
-                kiểm soát.
+                Nếu cần thay đổi đơn vị công tác hoặc số tài khoản ngân hàng,
+                vui lòng liên hệ Quản trị viên để cập nhật đồng bộ trong Sheet{" "}
+                <code>LECTURERS</code>.
               </p>
             </div>
 
-            <div className="flex items-center gap-2 text-xs text-emerald-700">
+            <div className="flex items-center gap-2 text-xs font-medium text-emerald-700">
               <ShieldCheck className="h-4 w-4" />
               Tài khoản đã được xác minh trạng thái kích hoạt (is_active = TRUE).
             </div>
