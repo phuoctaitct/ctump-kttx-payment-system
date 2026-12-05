@@ -1,12 +1,13 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ctump-900: #0a2a52;
+  --color-ctump-950: #071e3d;
+  --color-ctump-900: #0b2f5c;
   --color-ctump-800: #0f3d73;
-  --color-ctump-700: #165193;
-  --color-ctump-600: #1d66b8;
-  --color-ctump-100: #e6f0fb;
-  --color-ctump-50: #f2f7fd;
+  --color-ctump-700: #16539a;
+  --color-ctump-600: #1d69c2;
+  --color-ctump-100: #e5f0fc;
+  --color-ctump-50: #f2f7fe;
   --font-sans: var(--font-be-vietnam-pro), ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
 
@@ -15,20 +16,31 @@
 }
 
 body {
-  background-color: #f8fafc;
+  background-color: #f4f7fb;
   color: #0f172a;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 
-/* Bảng dữ liệu hành chính gọn gàng */
+/* Bảng dữ liệu hành chính gọn gàng, sắc nét */
 .admin-table th {
   font-weight: 600;
-  color: #334155;
-  background-color: #f8fafc;
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #475569;
+  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
   border-bottom: 1px solid #e2e8f0;
 }
 
 .admin-table td {
   border-bottom: 1px solid #f1f5f9;
+}
+
+.admin-table tbody tr {
+  transition: background-color 150ms ease;
+}
+
+.admin-table tbody tr:hover {
+  background-color: #f8fbff;
 }
