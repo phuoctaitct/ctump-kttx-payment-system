@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   Search,
   Eye,
@@ -9,6 +10,7 @@ import {
   XCircle,
   ShieldAlert,
   Globe2,
+  FileSpreadsheet,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
@@ -115,6 +117,14 @@ export default function HeadDepartmentApprovalPage() {
       activePortal="HEAD_DEPARTMENT"
       pageTitle="Duyệt hồ sơ KTTX & TH – Trưởng Bộ môn"
       pageSubtitle="Phạm vi phân quyền: Bộ môn Nội – Khoa Y (không hiển thị hồ sơ bộ môn khác)"
+      headerActions={
+        <Link href="/department/import">
+          <Button variant="primary">
+            <FileSpreadsheet className="h-4 w-4" />
+            Nhập chiết tính Bộ môn (Import Excel)
+          </Button>
+        </Link>
+      }
     >
       <div className="space-y-5">
         <div className="flex items-start gap-2.5 rounded-xl border border-ctump-100 bg-ctump-50 p-3.5 text-xs text-ctump-900">
@@ -306,4 +316,4 @@ export default function HeadDepartmentApprovalPage() {
       />
     </AppShell>
   );
-}
+                                  }
