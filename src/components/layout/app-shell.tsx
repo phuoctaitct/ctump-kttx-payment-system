@@ -19,6 +19,7 @@ import {
   Info,
   Bell,
   Sparkles,
+  FileSpreadsheet,
 } from "lucide-react";
 import { CtumpBrand } from "@/components/layout/ctump-logo";
 import { cn } from "@/lib/utils";
@@ -34,6 +35,11 @@ interface NavItem {
 const LECTURER_NAV: NavItem[] = [
   { label: "Tổng quan", href: "/dashboard", icon: LayoutDashboard },
   { label: "Tạo hồ sơ KTTX & TH", href: "/requests/new", icon: FilePlus2 },
+  {
+    label: "Nhập chiết tính Bộ môn",
+    href: "/department/import",
+    icon: FileSpreadsheet,
+  },
   { label: "Hồ sơ của tôi", href: "/requests", icon: FolderKanban },
   {
     label: "Hồ sơ chờ chỉnh sửa",
@@ -88,6 +94,11 @@ export function AppShell({
             icon: ClipboardCheck,
             badge: "1",
           },
+          {
+            label: "Nhập chiết tính Bộ môn",
+            href: "/department/import",
+            icon: FileSpreadsheet,
+          },
           { label: "Tạo hồ sơ KTTX & TH", href: "/requests/new", icon: FilePlus2 },
           { label: "Cổng Giảng viên", href: "/dashboard", icon: LayoutDashboard },
           { label: "Thông tin cá nhân", href: "/profile", icon: UserCircle2 },
@@ -104,6 +115,11 @@ export function AppShell({
         ]
       : [
           { label: "Quản trị hệ thống", href: "/admin", icon: ShieldCheck },
+          {
+            label: "Nhập chiết tính Bộ môn",
+            href: "/department/import",
+            icon: FileSpreadsheet,
+          },
           { label: "Duyệt Phòng Đào tạo", href: "/approvals/training", icon: GraduationCap },
           { label: "Duyệt Trưởng Bộ môn", href: "/approvals/head", icon: ClipboardCheck },
           { label: "Cổng Giảng viên", href: "/dashboard", icon: LayoutDashboard },
@@ -136,7 +152,6 @@ export function AppShell({
 
   return (
     <div className="flex min-h-screen flex-col bg-[#f4f7fb]">
-      {/* Banner trạng thái Giai đoạn 1 trung thực theo Nguyên tắc #10 */}
       <div className="border-b border-ctump-900/10 bg-gradient-to-r from-ctump-950 via-ctump-900 to-ctump-800 px-4 py-2 text-xs text-sky-100">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -177,7 +192,6 @@ export function AppShell({
       </div>
 
       <div className="flex flex-1">
-        {/* Sidebar Desktop */}
         <aside className="hidden w-72 shrink-0 flex-col border-r border-slate-200/90 bg-white lg:flex">
           <div className="border-b border-slate-100 px-5 py-4">
             <Link href="/dashboard">
@@ -231,7 +245,6 @@ export function AppShell({
             })}
           </nav>
 
-          {/* Footer user card */}
           <div className="border-t border-slate-100 p-4">
             <div className="rounded-xl border border-slate-200/80 bg-gradient-to-br from-slate-50 to-ctump-50/40 p-3.5">
               <p className="truncate text-sm font-bold text-slate-900">
@@ -254,7 +267,6 @@ export function AppShell({
           </div>
         </aside>
 
-        {/* Mobile Drawer */}
         {mobileOpen ? (
           <div className="fixed inset-0 z-40 flex lg:hidden">
             <div
@@ -299,7 +311,6 @@ export function AppShell({
           </div>
         ) : null}
 
-        {/* Main Content */}
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-20 border-b border-slate-200/90 bg-white/90 backdrop-blur-md">
             <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
