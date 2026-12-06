@@ -23,11 +23,21 @@ import {
   Award,
   FileCheck,
   CalendarRange,
+  Upload,
+  Download,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Modal } from "@/components/ui/modal";
+import {
+  ExcelImportPanel,
+  triggerWorkbookDownload,
+} from "@/components/kttx/excel-import-panel";
+import {
+  buildDepartmentTemplateWorkbook,
+  type ImportedCalculationRow,
+} from "@/lib/excel-chiet-tinh";
 import {
   PREVIEW_CLASSES,
   PREVIEW_LECTURERS,
@@ -55,10 +65,14 @@ export default function NewKttxRequestPage() {
     (s) => s.department_id === lecturer.department_id
   );
   const defaultSubject = deptSubjects[0] ?? PREVIEW_SUBJECTS[0];
-  const defaultRate = PREVIEW_PAYMENT_RATES[0]; // KTTX: 5.000đ
+  const defaultRate = PREVIEW_PAYMENT_RATES[0];
 
   const [previewOpen, setPreviewOpen] = React.useState(false);
   const [confirmOpen, setConfirmOpen] = React.useState(false);
+  const [importOpen, setImportOpen] = React.useState(false);
+  const [importStagingRows, setImportStagingRows] = React.useState<
+    ImportedCalculationRow[]
+  >([]);
   const [actionBanner, setActionBanner] = React.useState<{
     type: "draft" | "submit";
     message: string;
@@ -112,7 +126,7 @@ export default function NewKttxRequestPage() {
     },
   });
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, replace } = useFieldArray({
     control: form.control,
     name: "details",
   });
@@ -243,6 +257,54 @@ export default function NewKttxRequestPage() {
     });
   };
 
+  const handleApplyImportedRows = (
+    imported: ImportedCalculationRow[],
+    mode: "replace" | "append"
+  ) => {
+    const mapped = imported.map((item) => {
+      const matchedClass = PREVIEW_CLASSES.find(
+        (c) => c.class_code.toLowerCase() === item.class_code.toLowerCase()
+      );
+      return {
+        subject_code: item.subject_code || selectedSubject.subject_code,
+        subject_name: item.subject_name || selectedSubject.subject_name,
+        class_id: matchedClass?.class_id ?? `IMPORTED_${item.class_code}`,
+        class_code: item.class_code,
+        class_name: matchedClass?.class_name ?? `${item.class_code} (Import Excel)`,
+        work_description: `${selectedRateObj.short_label} (${watchedExamAttempt})`,
+        number_of_papers: item.number_of_papers,
+        payment_rate: item.payment_rate,
+        is_indian_class: item.is_indian_class,
+        coefficient: item.coefficient,
+        notes: item.notes,
+      };
+    });
+
+    if (mode === "replace") {
+      replace(mapped);
+    } else {
+      mapped.forEach((m) => append(m));
+    }
+
+    setImportOpen(false);
+    setImportStagingRows([]);
+    setActionBanner({
+      type: "draft",
+      message: `Đã nhập thành công ${mapped.length} dòng chiết tính từ file Excel/CSV vào Phần C (${mode === "replace" ? "thay thế bảng cũ" : "nối thêm vào bảng hiện tại"}).`,
+    });
+  };
+
+  const handleDownloadQuickTemplate = () => {
+    const buffer = buildDepartmentTemplateWorkbook(
+      watchedRateCategory,
+      Number(watchedCustomRate) || selectedRateObj.payment_rate
+    );
+    triggerWorkbookDownload(
+      buffer,
+      `MAU_CHIET_TINH_${watchedRateCategory}.xlsx`
+    );
+  };
+
   const handleSaveDraft = async () => {
     const valid = await form.trigger();
     if (!valid) return;
@@ -292,7 +354,6 @@ export default function NewKttxRequestPage() {
           </div>
         ) : null}
 
-        {/* PHẦN A – Thông tin giảng viên */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-ctump-900">
@@ -325,7 +386,6 @@ export default function NewKttxRequestPage() {
           </CardContent>
         </Card>
 
-        {/* PHẦN B – Loại hình chấm, Định mức chuẩn & Thời gian tổ chức */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-ctump-900">
@@ -339,7 +399,6 @@ export default function NewKttxRequestPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
-            {/* 4 thẻ chọn định mức trực quan */}
             <div>
               <label className="mb-2 block text-xs font-bold tracking-wide text-slate-700 uppercase">
                 1. Chọn loại hình chấm &amp; định mức chuẩn <span className="text-rose-600">*</span>
@@ -393,7 +452,6 @@ export default function NewKttxRequestPage() {
               </div>
             </div>
 
-            {/* Ô nhập số định mức tùy chỉnh khi có thay đổi */}
             <div className="flex flex-wrap items-end justify-between gap-4 rounded-xl border border-ctump-100 bg-ctump-50/60 p-4">
               <div className="min-w-[240px] flex-1">
                 <label className="mb-1.5 block text-xs font-bold text-ctump-900">
@@ -442,7 +500,6 @@ export default function NewKttxRequestPage() {
               </div>
             </div>
 
-            {/* Thông tin năm học, HK I/II/III, thời gian tổ chức, học phần */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-slate-700">
@@ -530,7 +587,6 @@ export default function NewKttxRequestPage() {
           </CardContent>
         </Card>
 
-        {/* PHẦN C – Bảng chiết tính chi tiết chuẩn cột file Excel */}
         <Card>
           <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
             <div>
@@ -544,10 +600,30 @@ export default function NewKttxRequestPage() {
                 Cột dữ liệu khớp 100% file Excel CTUMP. Công thức: <strong>Thành tiền = Số lượng SV × Định mức × Hệ số</strong>.
               </CardDescription>
             </div>
-            <Button type="button" size="sm" variant="primary" onClick={handleAddRow}>
-              <Plus className="h-4 w-4" />
-              Thêm dòng lớp học
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={handleDownloadQuickTemplate}
+              >
+                <Download className="h-4 w-4" />
+                Tải file mẫu Excel
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => setImportOpen(true)}
+              >
+                <Upload className="h-4 w-4" />
+                Import Excel / CSV
+              </Button>
+              <Button type="button" size="sm" variant="primary" onClick={handleAddRow}>
+                <Plus className="h-4 w-4" />
+                Thêm dòng lớp học
+              </Button>
+            </div>
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
@@ -601,6 +677,12 @@ export default function NewKttxRequestPage() {
                             onChange={(e) => handleClassSelect(index, e.target.value)}
                             className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm focus:border-ctump-700 focus:outline-none"
                           >
+                            {row?.class_id &&
+                            !PREVIEW_CLASSES.some((c) => c.class_id === row.class_id) ? (
+                              <option value={row.class_id}>
+                                {row.class_code} – {row.class_name}
+                              </option>
+                            ) : null}
                             {PREVIEW_CLASSES.map((cls) => (
                               <option key={cls.class_id} value={cls.class_id}>
                                 {cls.class_code} – {cls.class_name}
@@ -687,7 +769,6 @@ export default function NewKttxRequestPage() {
           </CardContent>
         </Card>
 
-        {/* PHẦN D – Thông tin thanh toán */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-ctump-900">
@@ -764,7 +845,6 @@ export default function NewKttxRequestPage() {
           </CardContent>
         </Card>
 
-        {/* PHẦN E – Tổng hợp & Gửi hồ sơ */}
         <Card className="border-ctump-200 bg-gradient-to-br from-ctump-50/80 to-white">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-ctump-900">
@@ -830,7 +910,6 @@ export default function NewKttxRequestPage() {
         </Card>
       </form>
 
-      {/* Modal Xem trước tổng hợp theo chuẩn Excel */}
       <Modal
         open={previewOpen}
         onClose={() => setPreviewOpen(false)}
@@ -885,7 +964,23 @@ export default function NewKttxRequestPage() {
         </div>
       </Modal>
 
-      {/* Hộp thoại xác nhận trước khi gửi */}
+      <Modal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        size="xl"
+        title="Import bảng chiết tính từ file Excel / CSV"
+        description="Tải lên file chiết tính của Bộ môn hoặc giảng viên (.xlsx, .xls, .csv) để tự động đổ dữ liệu vào Phần C."
+      >
+        <ExcelImportPanel
+          defaultCategory={watchedRateCategory}
+          defaultRate={Number(watchedCustomRate) || selectedRateObj.payment_rate}
+          rows={importStagingRows}
+          onRowsChange={setImportStagingRows}
+          showLecturerColumn={false}
+          onApplyToForm={handleApplyImportedRows}
+        />
+      </Modal>
+
       <Modal
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
@@ -927,4 +1022,4 @@ export default function NewKttxRequestPage() {
       </Modal>
     </AppShell>
   );
-}
+     }
